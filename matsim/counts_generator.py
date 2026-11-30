@@ -372,6 +372,7 @@ class CountsGenerator:
         link_geometries = {}
         link_attributes = {}
         link_modes = {}
+        link_highway = {}
 
         for link in root.findall('.//link'):
             link_id = link.get('id')
@@ -394,6 +395,9 @@ class CountsGenerator:
 
                 link_geometries[link_id] = LineString([(from_x, from_y), (to_x, to_y)])
                 link_modes[link_id] = set((link.get('modes') or 'car').split(','))
+                for a in link.iter('attribute'):
+                    if a.get('name') == 'osm:way:highway' and a.text:
+                        link_highway[link_id] = a.text
                 # Capacity (veh/h) and freespeed drive facility-class matching;
                 # missing or malformed values become 0 so the link fails any
                 # class floor.
@@ -418,6 +422,7 @@ class CountsGenerator:
         self.link_geometries = link_geometries
         self._link_attributes = link_attributes
         self._link_modes = link_modes
+        self._link_highway = link_highway
         self._link_nodes = {r['link_id']: (r['from_node'], r['to_node'])
                             for _, r in links_df.iterrows()}
         # link_id -> {from_x, from_y, to_x, to_y} for O(1) bearing lookups.
@@ -665,6 +670,14 @@ class CountsGenerator:
                         continue
                     if self._angular_diff(b, best_bearing) >= 135.0:
                         opposite.append((d, lid))
+                # Both directions of one sensor are on one road: an opposite
+                # link of the matched link's OSM class comes before a ramp
+                # (Madison FHA_55_130197: State Highway 19 is divided there,
+                # direction 7 was bound to a primary_link and simulated 0.05).
+                hw = getattr(self, '_link_highway', {})
+                same = hw.get(best_id)
+                if same:
+                    opposite.sort(key=lambda dl: hw.get(dl[1]) != same)
                 pick = next((lid for _, lid in opposite if _carries(lid)), None)
                 if pick is None and partner and partner != best_id and (
                         not constrained or (self.link_matches_fsystem(partner, fsys)
@@ -754,7 +767,12 @@ class CountsGenerator:
         ))
 
         best_id = None
-        best_dist = float('inf')
+        best_key = (True, float('inf'))
+        # The other carriageway of a divided road has the same OSM class; a
+        # ramp nearer to the link is not it (Madison FHA_55_130197: direction
+        # 7 of State Highway 19 was bound to a primary_link, simulated 0.05).
+        hw = getattr(self, '_link_highway', {})
+        own = hw.get(link_id)
 
         midpoint = Point(mx, my)
 
@@ -779,8 +797,9 @@ class CountsGenerator:
             # Distance from primary midpoint to candidate geometry
             cand_geom = self.link_geometries[cand_id]
             dist = midpoint.distance(cand_geom)
-            if dist < best_dist:
-                best_dist = dist
+            key = (bool(own) and hw.get(cand_id) != own, dist)
+            if key < best_key:
+                best_key = key
                 best_id = cand_id
 
         return best_id

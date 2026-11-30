@@ -71,6 +71,25 @@ def test_freeway_count_split_over_parallel_roadways_by_capacity():
 
 
 @pytest.mark.smoke
+def test_second_direction_takes_the_other_carriageway_not_a_ramp():
+    """Madison FHA_55_130197: a divided State Highway with a ramp nearer to the
+    sensor than the other carriageway. Direction 5 must be the carriageway."""
+    rows = []
+    for lid, x, y0, y1, cap in [('mainN', 502, 400, 600, 3000.0), ('mainS', 540, 600, 400, 3000.0),
+                                ('rampS', 515, 560, 440, 1500.0)]:
+        rows.append({'link_id': lid, 'from_node': f'{lid}_a', 'to_node': f'{lid}_b',
+                     'from_x': x, 'from_y': y0, 'to_x': x, 'to_y': y1,
+                     'capacity': cap, 'freespeed': 20.0})
+    g = _make_generator()
+    _wire(g, pd.DataFrame(rows))
+    g._link_highway = {'mainN': 'primary', 'mainS': 'primary', 'rampS': 'primary_link'}
+    volumes, stations = _stations_at('FHA_55_000197', [(1, 600), (5, 600)], '4R', x=502, y=500)
+    out = g.match_fha_directional_to_links(volumes, stations).set_index('LOCAL_ID')
+    assert out.loc['FHA_55_000197_1', 'matched_link_id'] == 'mainN'
+    assert out.loc['FHA_55_000197_5', 'matched_link_id'] == 'mainS'
+
+
+@pytest.mark.smoke
 def test_arterial_count_is_not_split():
     g = _make_generator()
     _wire(g, _local_and_express())
