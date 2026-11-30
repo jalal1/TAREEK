@@ -669,8 +669,8 @@ class _WorkerNonWorkPlanGenerator:
                 self.stats['chain_retries_missing_purpose'] += 1
                 continue
 
-            # Skip chains that contain Work
-            if BaseSurveyTrip.ACT_WORK in activities:
+            # Skip chains that contain Work or WorkRelated (work days)
+            if any(a in BaseSurveyTrip.WORK_ACTIVITIES for a in activities):
                 self.stats['chain_retries'] += 1
                 self.stats['chain_retries_has_work'] += 1
                 continue
@@ -2147,8 +2147,9 @@ class NonWorkPlanGenerator:
                 continue
 
             # For non-work plans, SKIP chains that contain Work
-            # Work locations are handled differently (not as POIs)
-            if BaseSurveyTrip.ACT_WORK in activities:
+            # Work locations are handled differently (not as POIs).
+            # WorkRelated also makes a work day (see demand_budget).
+            if any(a in BaseSurveyTrip.WORK_ACTIVITIES for a in activities):
                 self.stats['chain_retries'] += 1
                 self.stats['chain_retries_has_work'] += 1
                 continue

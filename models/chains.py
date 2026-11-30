@@ -37,7 +37,7 @@ def is_home_work_home_chain(chain_pattern: str) -> bool:
         return False
 
     return (activities[0] == BaseSurveyTrip.ACT_HOME and
-            BaseSurveyTrip.ACT_WORK in activities and
+            any(a in BaseSurveyTrip.WORK_ACTIVITIES for a in activities) and
             activities[-1] == BaseSurveyTrip.ACT_HOME)
 
 
@@ -65,7 +65,7 @@ def is_home_other_home_chain(chain_pattern: str) -> bool:
         return False
 
     return (activities[0] == BaseSurveyTrip.ACT_HOME and
-            BaseSurveyTrip.ACT_WORK not in activities and
+            not any(a in BaseSurveyTrip.WORK_ACTIVITIES for a in activities) and
             activities[-1] == BaseSurveyTrip.ACT_HOME)
 
 
@@ -95,7 +95,7 @@ def filter_chains_by_type(chains_df: pd.DataFrame,
     def _contains_work(pattern: str) -> bool:
         """Check if chain contains Work activity (any structure)."""
         activities = [a.strip() for a in pattern.split('-')]
-        return BaseSurveyTrip.ACT_WORK in activities and len(activities) >= 3
+        return any(a in BaseSurveyTrip.WORK_ACTIVITIES for a in activities) and len(activities) >= 3
 
     filter_functions = {
         'home_work_home': is_home_work_home_chain,
@@ -236,7 +236,7 @@ class TripChainModel:
 
     def __init__(self, chains_df: pd.DataFrame, home_boost_factor: float = 2.0,
                  length_distribution_df: pd.DataFrame = None,
-                 required_activity: Optional[str] = None,
+                 required_activity=None,
                  max_required: Optional[int] = None):
         """
         Initialize the model with survey data.
@@ -250,14 +250,21 @@ class TripChainModel:
             required_activity: Activity every chain must contain (e.g. 'Work',
                 'Shopping'), matching the filter of the plan generator that uses
                 this model. The 'generated' method learns only from chains that
-                contain it and never stops a chain before it has it.
+                contain it and never stops a chain before it has it. A tuple
+                (e.g. BaseSurveyTrip.WORK_ACTIVITIES) means "at least one of
+                these"; then max_required counts only the FIRST member.
             max_required: Maximum count of required_activity per chain
                 (e.g. chains.max_work_activities). None = no maximum.
         """
         self.chains_df = chains_df.copy()
         self.home_boost_factor = home_boost_factor
         self._length_distribution_df = length_distribution_df
-        self.required_activity = required_activity
+        if isinstance(required_activity, (tuple, list)):
+            self._required_set = tuple(required_activity)
+            self.required_activity = self._required_set[0]
+        else:
+            self._required_set = (required_activity,) if required_activity is not None else ()
+            self.required_activity = required_activity
         self.max_required = max_required
         self._generated_tables = {}  # (min_length, max_length) -> tables
         self.chain_patterns = None
@@ -425,8 +432,10 @@ class TripChainModel:
         """
         if self.required_activity is None:
             return 0
+        if not any(a in self._required_set for a in activities):
+            return 0
         count = activities.count(self.required_activity)
-        return min(count, self.max_required or 1)
+        return max(1, min(count, self.max_required or 1))
 
     def _accepts(self, activities: List[str], min_length: int,
                  max_length: Optional[int]) -> bool:
@@ -437,8 +446,10 @@ class TripChainModel:
             return False
         if self.required_activity is None:
             return True
+        if not any(a in self._required_set for a in activities):
+            return False
         count = activities.count(self.required_activity)
-        return count >= 1 and (self.max_required is None or count <= self.max_required)
+        return self.max_required is None or count <= self.max_required
 
     def _fit_generated_tables(self, min_length: int, max_length: Optional[int]) -> Optional[dict]:
         """Learn the 'generated' tables from the chains the plan filter accepts.
@@ -560,7 +571,8 @@ class TripChainModel:
             if not counts:
                 break
 
-            at_max = self.max_required is not None and flag >= self.max_required
+            at_max = (self.max_required is not None
+                      and chain.count(self.required_activity) >= self.max_required)
             next_acts = [a for a in counts if not (at_max and a == self.required_activity)]
             if not next_acts:
                 break

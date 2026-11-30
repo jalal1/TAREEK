@@ -272,6 +272,29 @@ class SurveyManager:
         ensure_surveys(config)
         self._init_sources()
 
+    @property
+    def work_related_stops(self) -> bool:
+        """plan_generation.work_related_stops (default False).
+
+        False keeps the old behaviour: WorkRelated stops are folded into Work
+        and go to the one commute work location. True keeps them as their
+        own activity with their own locations.
+        """
+        return bool(self.config.get('plan_generation', {}).get('work_related_stops', False))
+
+    def _fold_work_related(self, df: pd.DataFrame) -> pd.DataFrame:
+        """WorkRelated -> Work in the purpose columns when the switch is off."""
+        if self.work_related_stops or df is None or df.empty:
+            return df
+        cols = [c for c in (BaseSurveyTrip.ORIGIN_PURPOSE, BaseSurveyTrip.DESTINATION_PURPOSE)
+                if c in df.columns]
+        if not cols or not df[cols].isin([BaseSurveyTrip.ACT_WORK_RELATED]).any().any():
+            return df
+        df = df.copy()
+        for c in cols:
+            df.loc[df[c] == BaseSurveyTrip.ACT_WORK_RELATED, c] = BaseSurveyTrip.ACT_WORK
+        return df
+
     def _init_sources(self) -> None:
         """Instantiate one BaseSurveyTrip subclass per config entry that does a job."""
         self._ensure_registry()
@@ -535,7 +558,7 @@ class SurveyManager:
         result = {}
         for key, source in self.sources.items():
             df = self._filter_day_type(source.load_data(), key)
-            result[key] = self._filter_months(df, key)
+            result[key] = self._fold_work_related(self._filter_months(df, key))
             logger.info(f"Loaded {len(result[key])} records for '{key}'")
         return result
 
@@ -572,7 +595,8 @@ class SurveyManager:
                 source.load_data()
             original = source.data
             try:
-                source.data = self._filter_months(self._filter_day_type(original, key), key)
+                source.data = self._fold_work_related(
+                    self._filter_months(self._filter_day_type(original, key), key))
                 result[key] = source.process_persons()
             finally:
                 source.data = original

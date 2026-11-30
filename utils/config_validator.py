@@ -84,7 +84,8 @@ class ConfigValidator:
             with open(self.config_path, 'r') as f:
                 config = json.load(f)
             logger.info(f"Loaded config from: {self.config_path}")
-            return config
+            from models.work_related import ensure_duration_defaults
+            return ensure_duration_defaults(config)
         except json.JSONDecodeError as e:
             raise ConfigValidationError(f"Invalid JSON in config file: {e}")
         except Exception as e:
@@ -122,6 +123,9 @@ class ConfigValidator:
 
         # Validate person-first demand settings (surveys, months, knobs)
         self._validate_demand_config()
+
+        # Validate the truck model choice
+        self._validate_freight_config()
 
         # Validate the external binaries this config will need
         self._validate_external_tools()
@@ -507,6 +511,26 @@ class ConfigValidator:
                     f"custom={custom_config.get('enabled', False)}")
 
     REGULAR_MONTHS = {3, 4, 5, 9, 10, 11}
+
+    def _validate_freight_config(self):
+        """freight.model: 'cordons' (boundary cordons + demand_scale) or 'trucks'."""
+        freight = self.config.get('freight', {}) or {}
+        if not freight.get('enabled', False):
+            return
+        from models.freight.trucks import MODEL_TRUCKS, VALID_MODELS, settings
+        model = freight.get('model', 'cordons')
+        if model not in VALID_MODELS:
+            raise ConfigValidationError(f"freight.model must be one of {VALID_MODELS}, got {model!r}")
+        if model == MODEL_TRUCKS:
+            try:
+                settings(self.config)
+            except ValueError as e:
+                raise ConfigValidationError(str(e))
+            if not self.config.get('data', {}).get('lodes', {}).get('year'):
+                raise ConfigValidationError("freight.model='trucks' needs data.lodes.year "
+                                            "(LODES jobs by sector for the QRFM trip ends)")
+            if float(freight.get('demand_scale', 1.0)) != 1.0:
+                logger.warning("freight.demand_scale is ignored with freight.model='trucks'")
 
     def _validate_demand_config(self):
         """Person-first demand: survey person files, survey months, knobs.

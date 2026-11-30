@@ -48,7 +48,8 @@ class NHTSSurveyTrip(BaseSurveyTrip):
     ]
 
     # 2: car trips are split into Car (driver) and Ride (passenger) by DRVR_FLG.
-    LOADER_VERSION = 2
+    # 3: WHYTO 4/5 are WorkRelated, not Work.
+    LOADER_VERSION = 3
 
     # ── NHTS WHYTO → WHYTRP1S deterministic mapping ─────────────────────
     # Verified from 2022 NHTS data: every WHYTO code maps to exactly one
@@ -82,8 +83,11 @@ class NHTSSurveyTrip(BaseSurveyTrip):
         1: 1,       # Home
         2: 1,       # Work from home → Home
         3: 10,      # Work
-        4: 10,      # Work errand → Work
-        5: 10,      # Other work → Work
+        # 4 and 5 are 10 (Work) in WHYTRP1S. They get the code 11, which is
+        # not a WHYTRP1S code, so that they map to WorkRelated (a stop for
+        # the job at a place that is not the usual workplace), not Work.
+        4: 11,      # Work errand → WorkRelated
+        5: 11,      # Other work → WorkRelated
         6: 20,      # School
         7: 20,      # Childcare/adult care → School/Daycare
         8: 97,      # Volunteer → Something Else
@@ -115,6 +119,7 @@ class NHTSSurveyTrip(BaseSurveyTrip):
     PURPOSE_MAP = {
         1: BaseSurveyTrip.ACT_HOME,
         10: BaseSurveyTrip.ACT_WORK,
+        11: BaseSurveyTrip.ACT_WORK_RELATED,   # WHYTO 4/5, see above
         20: BaseSurveyTrip.ACT_SCHOOL,
         30: BaseSurveyTrip.ACT_OTHER,       # Medical/Dental → Other (no medical category)
         40: BaseSurveyTrip.ACT_SHOPPING,

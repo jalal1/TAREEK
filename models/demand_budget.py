@@ -65,7 +65,7 @@ def main_purpose(trips: pd.DataFrame) -> Optional[str]:
     depart = pd.to_datetime(t[B.DEPART_TIME]).tolist()
     best, best_dwell = None, -1.0
     for i, act in enumerate(dests):
-        if act in (B.ACT_HOME, B.ACT_WORK):
+        if act == B.ACT_HOME or act in B.WORK_ACTIVITIES:
             continue
         dwell = (depart[i + 1] - arrive[i]).total_seconds() if i + 1 < len(dests) else 0.0
         if dwell > best_dwell:
@@ -251,7 +251,9 @@ def _source_day_records(persons: Dict, person_days: Optional[pd.DataFrame],
             if trips.empty:
                 continue
             k = _day_key(str(pid), str(date), dated)
-            commute = bool((trips[B.DESTINATION_PURPOSE] == B.ACT_WORK).any())
+            # A work-related stop (worksite, customer) also makes a work day:
+            # the same days as when WorkRelated was folded into Work.
+            commute = bool(trips[B.DESTINATION_PURPOSE].isin(B.WORK_ACTIVITIES).any())
             mp = None if commute else main_purpose(trips)
             if mp is not None and mp not in purposes:
                 mp = fallback_purpose

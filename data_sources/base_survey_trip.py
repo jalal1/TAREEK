@@ -74,11 +74,21 @@ class BaseSurveyTrip(ABC):
     ACT_DINING = 'Dining'
     ACT_ESCORT = 'Escort'
     ACT_OTHER = 'Other'
+    # A stop made for the job at a place that is not the usual workplace
+    # (meeting, delivery, worksite, customer). TBI "Work related", NHTS
+    # WHYTO 4/5. Measured on TBI 2023: 15% of household driver VMT. Before
+    # it had its own type it was folded into Work, and the plan generator
+    # put every Work stop at the one commute work location, so these legs
+    # had zero length (see plan_generation.work_related_stops).
+    ACT_WORK_RELATED = 'WorkRelated'
 
     CANONICAL_ACTIVITIES = {
         ACT_HOME, ACT_WORK, ACT_SCHOOL, ACT_SHOPPING,
-        ACT_SOCIAL, ACT_DINING, ACT_ESCORT, ACT_OTHER,
+        ACT_SOCIAL, ACT_DINING, ACT_ESCORT, ACT_OTHER, ACT_WORK_RELATED,
     }
+
+    # Activities that make a day a commute (work) day.
+    WORK_ACTIVITIES = (ACT_WORK, ACT_WORK_RELATED)
 
     # ── Canonical transport modes (imported from mode_types.py) ─────────
     # All surveys must map their raw mode labels to these values.

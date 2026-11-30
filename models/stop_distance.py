@@ -110,11 +110,18 @@ def place_stop(index, lat: float, lon: float, activity: str,
     dense areas do not pull every stop to the same POI. None means no POI of
     this type within twice the target distance; the caller then uses its old
     nearest-POI search.
+
+    Candidates with a 'weight' (WorkRelated: LODES blocks weighted by jobs,
+    see models/work_related.py) are drawn by weight, not uniformly.
     """
     target_m = model.sample_km(activity) * 1000.0
     for tol in (0.25, 0.5, 1.0):
         hits = index.find_in_ring(lat, lon, activity,
                                   target_m * (1 - tol), target_m * (1 + tol))
         if hits:
+            if 'weight' in hits[0]:
+                w = np.array([h.get('weight', 0.0) for h in hits], dtype=float)
+                if w.sum() > 0:
+                    return hits[np.random.choice(len(hits), p=w / w.sum())]
             return hits[np.random.randint(len(hits))]
     return None

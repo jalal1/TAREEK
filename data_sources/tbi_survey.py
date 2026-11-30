@@ -78,7 +78,11 @@ class TBISurveyTrip(BaseSurveyTrip):
     OPTIONAL_COLUMNS = ['driver']
 
     # 2: vehicle trips are split into Car (driver) and Ride (passenger).
-    LOADER_VERSION = 2
+    # 3: "Work related" is its own activity (WorkRelated), not Work.
+    LOADER_VERSION = 3
+
+    # Narrow purpose category that is split out of the broad "Work".
+    WORK_RELATED_LABEL = 'Work related'
 
     VEHICLE_MODE_LABELS = {'Household Vehicle', 'Other Vehicle'}
     DRIVER_LABELS = {'Driver', 'Both (switched drivers during trip)', '1', '3'}
@@ -99,6 +103,7 @@ class TBISurveyTrip(BaseSurveyTrip):
     PURPOSE_MAP = {
         'Went home': BaseSurveyTrip.ACT_HOME,
         'Work': BaseSurveyTrip.ACT_WORK,
+        'Work related': BaseSurveyTrip.ACT_WORK_RELATED,
         'School': BaseSurveyTrip.ACT_SCHOOL,
         'Shopping/Errands': BaseSurveyTrip.ACT_SHOPPING,
         'Escort': BaseSurveyTrip.ACT_SHOPPING,
@@ -529,6 +534,14 @@ class TBISurveyTrip(BaseSurveyTrip):
 
             # Passenger trips: before the drop below removes 'driver'.
             passenger = self._passenger_mask(df)
+
+            # The broad "Work" holds the primary workplace AND work-related
+            # stops (meeting, delivery, worksite). Split the second out with
+            # the narrow category, before the drop below removes it.
+            for narrow, broad in (('o_purpose_category', 'o_purpose_category_broad'),
+                                  ('d_purpose_category', 'd_purpose_category_broad')):
+                if narrow in df.columns:
+                    df.loc[df[narrow] == self.WORK_RELATED_LABEL, broad] = self.WORK_RELATED_LABEL
 
             # ── Drop TBI-only columns that aren't part of the canonical schema
             cols_to_drop = [c for c in self._CLEANING_ONLY_COLUMNS if c in df.columns]
