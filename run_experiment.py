@@ -1496,13 +1496,36 @@ class ExperimentRunner:
                     freight_plans = []
 
             # ==================================================================
+            # GENERATE EXTERNAL PASSENGER TRAFFIC
+            # ==================================================================
+            # Cars that cross the region boundary (visitors, residents going
+            # out, through trips), with totals from NextGen NHTS OD. A config
+            # error stops the run; a data failure only loses this stream.
+            external_plans = []
+            if self.config.get('external', {}).get('enabled', False):
+                from models.external import ExternalConfigError, generate_external_plans
+                try:
+                    external_plans = generate_external_plans(
+                        self.config,
+                        network_path=self.network_path,
+                        survey_df=self.plan_generator.survey_df,
+                        summary_path=self.experiment_dir / 'external_summary.json',
+                    )
+                except ExternalConfigError:
+                    raise
+                except Exception as e:
+                    logger.error(f"External traffic generation failed: {e}", exc_info=True)
+                    logger.error("Continuing without external passenger traffic.")
+                    external_plans = []
+
+            # ==================================================================
             # COMBINE ALL PLANS
             # ==================================================================
             logger.info("=" * 60)
             logger.info("COMBINING WORK + NON-WORK + FREIGHT PLANS")
             logger.info("=" * 60)
 
-            all_plans = work_plans + all_nonwork_plans + freight_plans
+            all_plans = work_plans + all_nonwork_plans + freight_plans + external_plans
 
             logger.info(f"Plan generation summary (scaling_factor={scaling_factor}):")
             logger.info(f"  Work plans: {len(work_plans):,}")
@@ -1510,6 +1533,9 @@ class ExperimentRunner:
             if freight_plans:
                 logger.info(f"  Freight plans: {len(freight_plans):,} "
                             f"({len(freight_plans) / len(all_plans) * 100:.1f}% of total)")
+            if external_plans:
+                logger.info(f"  External plans: {len(external_plans):,} "
+                            f"({len(external_plans) / len(all_plans) * 100:.1f}% of total)")
             logger.info(f"  Combined total (scaled): {len(all_plans):,}")
             if scaling_factor < 1.0:
                 # This represents the full population these scaled plans represent

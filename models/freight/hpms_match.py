@@ -24,12 +24,18 @@ Three facts verified against the live service rather than assumed:
 - ``maxRecordCount`` is **2000**, so pagination is mandatory for any real region;
   a single unpaged query silently truncates.
 - HPMS AADT is a **bidirectional** total on an undivided segment but is coded per
-  carriageway on a divided one. There is no field that reliably says which, so
-  see ``directional_aadt`` for how that is handled and why it is conservative.
+  carriageway on a divided one. A MATSim link always carries one direction, so
+  by default every link gets half (``_directional_links``, since 2026-11-30).
+
+The service is the FHWA state service of the HPMS data year (``hpms_year``,
+default the newest year; checked on ``geo.dot.gov`` 2026-11-30: the same
+``f=geojson`` and 2000-row pages).
 
 Like every other network path in this package, failure here is never fatal: a
 region with no reachable service, or no matching segments, falls back to the
 capacity weighting that was the only behaviour before this module existed.
+The one exception is ``HPMSDataYearError``: data of a forbidden year (2020)
+stops the run.
 
 See docs/freight/design.md §9.
 """
@@ -58,7 +64,147 @@ logger = setup_logger(__name__)
 #: Fields fetched per segment. Kept minimal — geometry dominates the payload and
 #: the service is slow enough that every extra field costs real time.
 HPMS_FIELDS = ('AADT', 'AADT_SINGLE_UNIT', 'AADT_COMBINATION',
-               'F_SYSTEM', 'URBAN_CODE')
+               'F_SYSTEM', 'URBAN_CODE', 'DATA_YEAR')
+
+# ---------------------------------------------------------------------------
+# Which HPMS data: one FHWA service per state and data year (item 59)
+# ---------------------------------------------------------------------------
+
+#: FHWA publishes the full HPMS sections of each state and data year as one
+#: feature service (2022-2025 for every state on 2026-11-30). Field names there
+#: are lower case (``aadt``, ``urban_id``, ``data_year`` ...).
+HPMS_STATE_SERVICE = ('https://geo.dot.gov/server/rest/services/Hosted/'
+                      'HPMS_FULL_{state}_{year}/FeatureServer/0')
+
+#: Data years that must not be used. 2020 is the pandemic year: on the Twin
+#: Cities and Madison count links its AADT was about 0.75 of the 2024 weekday
+#: counts, and Minnesota drove 51.5 billion miles in 2020 against 59.2 in 2024.
+FORBIDDEN_HPMS_YEARS = frozenset({2020})
+
+#: The ArcGIS Online view used before 2026-11-30. All its rows are data year
+#: 2020 (checked for Minnesota and Wisconsin), so it is refused.
+LEGACY_2020_VIEW = 'hpms_v2_view'
+
+#: The newest published data year, used for traffic and trucks (owner decision
+#: 2026-11-30). Not the count year: the Minnesota 2022-2024 data has about 30%
+#: too many single-unit trucks on the Twin Cities interstates (10.8% trucks
+#: against 8.3% in the MnDOT 2025 heavy commercial counts; 2025 data 8.7%).
+#: The 2025 traffic is 0.89-0.94 of the 2024 weekday counts on the count roads.
+DEFAULT_HPMS_YEAR = 2025
+
+#: The upper-case names used in this package, from the names of the services.
+_FIELD_NAMES = {
+    'aadt': 'AADT', 'aadt_single_unit': 'AADT_SINGLE_UNIT',
+    'aadt_combination': 'AADT_COMBINATION', 'f_system': 'F_SYSTEM',
+    'urban_id': 'URBAN_CODE', 'urban_code': 'URBAN_CODE',
+    'data_year': 'DATA_YEAR', 'year_record': 'DATA_YEAR',
+    'route_id': 'Route_ID', 'begin_point': 'Begin_Point', 'end_point': 'End_Point',
+    'objectid': 'OBJECTID', 'state_id': 'State_Code', 'state_code': 'State_Code',
+    'county_id': 'COUNTY_CODE', 'county_code': 'COUNTY_CODE',
+    'facility_type': 'FACILITY_TYPE',
+}
+
+
+class HPMSDataYearError(ValueError):
+    """The configuration asks for HPMS data of a year that must not be used."""
+
+
+def normalise_properties(properties: Dict) -> Dict:
+    """Feature attributes with the package's names, whatever the service used."""
+    return {_FIELD_NAMES.get(str(k).lower(), k): v for k, v in (properties or {}).items()}
+
+
+def service_field(service_url: str, name: str) -> str:
+    """The name of a field (given in the package's spelling) in this service."""
+    if 'geo.dot.gov' in service_url:
+        lower = {v: k for k, v in _FIELD_NAMES.items()
+                 if k not in ('urban_code', 'year_record', 'state_code', 'county_code')}
+        return lower.get(name, name.lower())
+    return name
+
+
+def check_service_url(url: str) -> None:
+    """Refuse a service that holds data of a forbidden year."""
+    low = (url or '').lower()
+    if LEGACY_2020_VIEW in low:
+        raise HPMSDataYearError(
+            f"HPMS service {url} holds data year 2020 only (pandemic year); remove "
+            f"freight.hpms.service_url so that the state services of "
+            f"freight.hpms.year are used")
+    for y in FORBIDDEN_HPMS_YEARS:
+        if f"_{y}/" in low or low.endswith(f"_{y}"):
+            raise HPMSDataYearError(f"HPMS service {url} is data year {y}, which is not allowed")
+
+
+def check_feature_years(rows: Sequence[Dict]) -> Dict[int, int]:
+    """Count the data years of fetched rows; refuse rows of a forbidden year.
+
+    ``rows``: features (with ``properties``) or attribute dicts, package names.
+    The only check that also catches a forbidden year in a cache file or a
+    service that is not named by its year.
+    """
+    years: Dict[int, int] = {}
+    for r in rows:
+        p = r.get('properties', r) if isinstance(r, dict) else {}
+        y = _int_or_none(p.get('DATA_YEAR'))
+        if y is not None:
+            years[y] = years.get(y, 0) + 1
+    bad = sorted(set(years) & FORBIDDEN_HPMS_YEARS)
+    if bad:
+        raise HPMSDataYearError(f"HPMS rows of data year {bad} were read ({years}); "
+                                f"this data year is not allowed")
+    return years
+
+
+def hpms_year(config: Dict) -> int:
+    """HPMS data year: ``freight.hpms.year``, else ``DEFAULT_HPMS_YEAR`` (newest)."""
+    hpms_cfg = config.get('freight', {}).get('hpms', {})
+    year = hpms_cfg.get('year') or DEFAULT_HPMS_YEAR
+    year = int(year)
+    if year in FORBIDDEN_HPMS_YEARS:
+        raise HPMSDataYearError(f"freight.hpms.year {year} is not allowed (pandemic year)")
+    return year
+
+
+def region_states(config: Dict) -> List[str]:
+    """State FIPS codes of the region counties."""
+    from utils.region_utils import RegionHelper
+    return sorted(RegionHelper(config).get_county_fips_mapping().keys())
+
+
+def hpms_service_urls(config: Dict, state_fips: Optional[Sequence[str]] = None) -> List[str]:
+    """The HPMS services to read for this config.
+
+    ``freight.hpms.service_url`` (one URL or a list) overrides the state
+    services; it is checked against the forbidden years.
+    """
+    from data_sources.fha_counts_manager import STATE_FIPS_TO_ABBR
+
+    override = config.get('freight', {}).get('hpms', {}).get('service_url')
+    if override:
+        urls = [override] if isinstance(override, str) else list(override)
+    else:
+        year = hpms_year(config)
+        states = list(state_fips) if state_fips is not None else region_states(config)
+        urls = []
+        for st in states:
+            abbr = STATE_FIPS_TO_ABBR.get(f"{int(st):02d}")
+            if not abbr:
+                logger.warning(f"HPMS: no state abbreviation for FIPS {st}; skipped")
+                continue
+            urls.append(HPMS_STATE_SERVICE.format(state=abbr, year=year))
+    for u in urls:
+        check_service_url(u)
+    return urls
+
+
+def client_from_config(config: Dict, state_fips: Optional[Sequence[str]] = None,
+                       **kwargs) -> 'HPMSGeometryClient':
+    """A geometry client on the HPMS services of this config."""
+    hpms_cfg = config.get('freight', {}).get('hpms', {})
+    return HPMSGeometryClient(service_urls=hpms_service_urls(config, state_fips),
+                              cache_dir=_cache_dir(config),
+                              cache_days=hpms_cfg.get('cache_days', 90), **kwargs)
 
 #: The service caps a page at 2000 features regardless of what we ask for.
 HPMS_PAGE_SIZE = 2000
@@ -151,14 +297,10 @@ class HPMSGeometryClient:
     a simulation.
     """
 
-    DEFAULT_SERVICE_URL = (
-        'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/'
-        'hpms_v2_view/FeatureServer/0'
-    )
-
     def __init__(
         self,
         service_url: Optional[str] = None,
+        service_urls: Optional[Sequence[str]] = None,
         cache_dir: Optional[Path] = None,
         cache_days: int = 90,
         timeout_seconds: float = 120.0,
@@ -175,7 +317,15 @@ class HPMSGeometryClient:
                 a state cannot spin indefinitely. 40 pages x 2000 = 80k
                 segments, comfortably more than any metro needs.
         """
-        self.service_url = service_url or self.DEFAULT_SERVICE_URL
+        urls = list(service_urls or ([service_url] if service_url else []))
+        if not urls:
+            raise ValueError("HPMSGeometryClient needs service_url(s); use "
+                             "client_from_config() to get the state services of the data year")
+        for u in urls:
+            check_service_url(u)
+        self.service_urls = urls
+        # One-service callers (hpms_region) loop over service_urls themselves.
+        self.service_url = urls[0]
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self.cache_days = int(cache_days)
         self.timeout_seconds = float(timeout_seconds)
@@ -185,15 +335,22 @@ class HPMSGeometryClient:
 
     # -- cache ---------------------------------------------------------------
 
-    def _cache_path(self, bbox: Tuple[float, float, float, float]) -> Optional[Path]:
+    @staticmethod
+    def service_key(url: str) -> str:
+        """Short cache key of a service: entries of another data year never match."""
+        import hashlib
+        return hashlib.sha1(url.encode('utf-8')).hexdigest()[:10]
+
+    def _cache_path(self, bbox: Tuple[float, float, float, float],
+                    url: Optional[str] = None) -> Optional[Path]:
         if self.cache_dir is None:
             return None
         key = '_'.join(f"{v:.3f}" for v in bbox)
-        return self.cache_dir / f"hpms_geom_{key}.json"
+        return self.cache_dir / f"hpms_geom_{self.service_key(url or self.service_url)}_{key}.json"
 
-    def read_cache(self, bbox) -> Optional[List[Dict]]:
-        """Cached raw features for this bbox, when fresh."""
-        path = self._cache_path(bbox)
+    def read_cache(self, bbox, url: Optional[str] = None) -> Optional[List[Dict]]:
+        """Cached raw features for this bbox and service, when fresh."""
+        path = self._cache_path(bbox, url)
         if path is None or not path.exists():
             return None
         try:
@@ -222,7 +379,7 @@ class HPMSGeometryClient:
             return None
 
     def write_cache(self, bbox, features: List[Dict],
-                    complete: bool = True) -> None:
+                    complete: bool = True, url: Optional[str] = None) -> None:
         """Store fetched features. Never raises.
 
         ``complete=False`` records that the fetch was truncated by a service
@@ -231,13 +388,14 @@ class HPMSGeometryClient:
         so ``read_cache`` refuses to serve it as though it were the whole
         region.
         """
-        path = self._cache_path(bbox)
+        path = self._cache_path(bbox, url)
         if path is None:
             return
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(
-                {'bbox': list(bbox), 'fetched_at': time.time(),
+                {'bbox': list(bbox), 'service_url': url or self.service_url,
+                 'fetched_at': time.time(),
                  'complete': complete,
                  'features': features}), encoding='utf-8')
             state = '' if complete else ' (INCOMPLETE)'
@@ -262,9 +420,20 @@ class HPMSGeometryClient:
                 dropping them server-side cuts the payload substantially.
 
         Returns:
-            Raw geojson features. Empty on any failure — never raises.
+            Raw geojson features of every service (state) of the client, with
+            the package's field names. Empty on any failure — never raises.
         """
-        cached = self.read_cache(bbox)
+        features: List[Dict] = []
+        for url in self.service_urls:
+            for f in self._fetch_bbox_one(url, bbox, min_truck_aadt):
+                features.append({**f, 'properties': normalise_properties(
+                    f.get('properties') or f.get('attributes') or {})})
+        check_feature_years(features)
+        return features
+
+    def _fetch_bbox_one(self, url: str, bbox, min_truck_aadt: float) -> List[Dict]:
+        """``fetch_bbox`` on one service."""
+        cached = self.read_cache(bbox, url)
         if cached is not None:
             return cached
 
@@ -277,7 +446,7 @@ class HPMSGeometryClient:
         complete = True
 
         for page in range(self.max_pages):
-            batch = self._fetch_page(bbox, offset, min_truck_aadt)
+            batch = self._fetch_page(bbox, offset, min_truck_aadt, url)
             if batch is None:
                 # A failed page mid-way still leaves usable data; keep what we
                 # have rather than discarding a slow, expensive fetch. But the
@@ -304,24 +473,26 @@ class HPMSGeometryClient:
                 f"region may be larger than intended")
 
         if features:
-            self.write_cache(bbox, features, complete=complete)
+            self.write_cache(bbox, features, complete=complete, url=url)
         else:
             logger.warning(
                 "HPMS returned no segments with geometry for this region; "
                 "cordon weights will fall back to capacity.")
         return features
 
-    def _fetch_page(self, bbox, offset: int,
-                    min_truck_aadt: float) -> Optional[List[Dict]]:
+    def _fetch_page(self, bbox, offset: int, min_truck_aadt: float,
+                    url: Optional[str] = None) -> Optional[List[Dict]]:
         """One page of features, or None on failure."""
+        url = url or self.service_url
+        fld = lambda n: service_field(url, n)  # noqa: E731
         min_lon, min_lat, max_lon, max_lat = bbox
         envelope = {'xmin': min_lon, 'ymin': min_lat,
                     'xmax': max_lon, 'ymax': max_lat,
                     'spatialReference': {'wkid': 4326}}
 
-        where = 'AADT > 0'
+        where = f"{fld('AADT')} > 0"
         if min_truck_aadt > 0:
-            where += (f" AND (AADT_SINGLE_UNIT + AADT_COMBINATION) "
+            where += (f" AND ({fld('AADT_SINGLE_UNIT')} + {fld('AADT_COMBINATION')}) "
                       f">= {min_truck_aadt}")
 
         params = {
@@ -330,7 +501,8 @@ class HPMSGeometryClient:
             'geometryType': 'esriGeometryEnvelope',
             'inSR': '4326',
             'spatialRel': 'esriSpatialRelIntersects',
-            'outFields': ','.join(HPMS_FIELDS),
+            'outFields': ','.join(fld(n) for n in HPMS_FIELDS
+                                  if 'geo.dot.gov' in url or n != 'DATA_YEAR'),
             'returnGeometry': 'true',
             'outSR': '4326',
             # Verified against the live service: returnGeometry=true with
@@ -341,7 +513,7 @@ class HPMSGeometryClient:
             'resultRecordCount': self.page_size,
         }
 
-        payload = self._request(f"{self.service_url}/query", params)
+        payload = self._request(f"{url}/query", params)
         if payload is None:
             return None
         return payload.get('features', [])
@@ -377,19 +549,26 @@ class HPMSGeometryClient:
 # Parsing and projection
 # ---------------------------------------------------------------------------
 
-def parse_segments(features: Sequence[Dict], converter) -> List[HPMSSegment]:
+def parse_segments(features: Sequence[Dict], converter,
+                   require_truck: bool = True) -> List[HPMSSegment]:
     """Turn geojson features into segments projected to network coordinates.
 
     A malformed feature is skipped rather than raising: HPMS is a national
     dataset assembled from 50 state submissions and a handful of bad geometries
     is expected, not exceptional.
+
+    ``require_truck=False`` also keeps segments with a total AADT but no truck
+    AADT. States report truck AADT mainly on the larger roads: measured on the
+    Twin Cities boundary tiles, F_SYSTEM 4 had 4,842 segments with AADT only and
+    293 with trucks.
     """
     segments: List[HPMSSegment] = []
     skipped = 0
 
     for feature in features:
         geometry = feature.get('geometry') or {}
-        properties = feature.get('properties') or feature.get('attributes') or {}
+        properties = normalise_properties(
+            feature.get('properties') or feature.get('attributes') or {})
 
         lines = _coordinate_lines(geometry)
         if not lines:
@@ -405,7 +584,7 @@ def parse_segments(features: Sequence[Dict], converter) -> List[HPMSSegment]:
             continue
 
         truck_aadt = single + combination
-        if truck_aadt <= 0:
+        if truck_aadt <= 0 and (require_truck or aadt <= 0):
             continue
 
         f_system = _int_or_none(properties.get('F_SYSTEM'))
@@ -428,7 +607,8 @@ def parse_segments(features: Sequence[Dict], converter) -> List[HPMSSegment]:
 
     if skipped:
         logger.debug(f"Skipped {skipped} HPMS features with unusable geometry")
-    logger.info(f"Parsed {len(segments):,} HPMS segments carrying truck traffic")
+    logger.info(f"Parsed {len(segments):,} HPMS segments"
+                + (" carrying truck traffic" if require_truck else " with AADT"))
     return segments
 
 
@@ -589,11 +769,12 @@ def directional_aadt(segment: HPMSSegment, link_is_one_way: bool) -> float:
     the two. Guessing wrong in one direction double-counts a corridor; guessing
     wrong in the other halves it.
 
-    The conservative reading is used: where our own network models the road as
-    two one-way carriageways, the HPMS figure is treated as bidirectional and
-    halved, so the two carriageways together reproduce the published total
-    rather than twice it. Where the network models it as one two-way link, the
-    figure is taken as-is.
+    ``link_is_one_way`` True halves the figure, so the two directions together
+    reproduce the published total rather than twice it. Which links are halved
+    is decided by ``_directional_links``: by default every link, because a
+    MATSim link carries one direction and a two-way road is always two links.
+    (The old rule, ``divided_only``, halved only links with no reverse twin and
+    gave each direction of a two-way road the full two-way total.)
 
     Over-counting is the worse error here, because it inflates the regional
     freight total that ``demand_scale`` then has to be calibrated against.
@@ -912,13 +1093,8 @@ def resolve_truck_aadt_by_link(
         bbox = cordon_bbox(cordons, converter,
                            pad_km=float(match_config.get('bbox_pad_km', 5.0)))
 
-        client = HPMSGeometryClient(
-            service_url=hpms_config.get('service_url'),
-            cache_dir=_cache_dir(config),
-            cache_days=hpms_config.get('cache_days', 90),
-            timeout_seconds=match_config.get('timeout_seconds', 120),
-            enabled=True,
-        )
+        client = client_from_config(
+            config, timeout_seconds=match_config.get('timeout_seconds', 120), enabled=True)
         features = client.fetch_bbox(
             bbox, min_truck_aadt=float(match_config.get('min_truck_aadt', 0.0)))
         if not features:
@@ -944,6 +1120,8 @@ def resolve_truck_aadt_by_link(
         stats['bbox'] = [round(v, 4) for v in bbox]
         return truck_aadt, stats
 
+    except HPMSDataYearError:
+        raise
     except Exception as exc:  # noqa: BLE001 - must never fail a run
         logger.warning(
             f"HPMS link matching failed ({exc}); cordon weights fall back to "
@@ -977,13 +1155,8 @@ def resolve_corridor_truck_aadt(
     try:
         bbox = cordon_bbox(cordons, converter,
                            pad_km=float(match_config.get('bbox_pad_km', 5.0)))
-        client = HPMSGeometryClient(
-            service_url=hpms_config.get('service_url'),
-            cache_dir=_cache_dir(config),
-            cache_days=hpms_config.get('cache_days', 90),
-            timeout_seconds=match_config.get('timeout_seconds', 120),
-            enabled=True,
-        )
+        client = client_from_config(
+            config, timeout_seconds=match_config.get('timeout_seconds', 120), enabled=True)
         features = client.fetch_bbox(
             bbox, min_truck_aadt=float(match_config.get('min_truck_aadt', 0.0)))
         if not features:
@@ -1010,6 +1183,8 @@ def resolve_corridor_truck_aadt(
         stats['bbox'] = [round(v, 4) for v in bbox]
         return truck_aadt, stats
 
+    except HPMSDataYearError:
+        raise
     except Exception as exc:  # noqa: BLE001 - must never fail a run
         logger.warning(
             f"Tier-2 corridor matching failed ({exc}); tier 2 will report that "
@@ -1021,17 +1196,20 @@ def _directional_links(config: Dict, network_path: Path, link_ids: set) -> set:
     """The links whose HPMS AADT is halved (``directional_aadt``).
 
     freight.hpms.aadt_direction_split:
-      ``divided_only`` (default, the old behaviour): only links with no reverse
-        twin (a divided carriageway) are halved.
-      ``always``: every link is halved. A MATSim link carries ONE direction,
-        so a two-way road is always two links; HPMS AADT is the two-way total
-        of the section. With ``divided_only`` an undivided road gave its full
+      ``always`` (default since 2026-11-30, item 55 / Q4): every link is
+        halved. A MATSim link carries ONE direction, so a two-way road is
+        always two links; HPMS AADT is the two-way total of the section. With ``divided_only`` an undivided road gave its full
         two-way AADT to the inbound AND the outbound cordon. Measured on the
         Twin Cities example (P2, 2026-11-25): the HPMS-matched cordon weight
         falls 23% with ``always``, the total cordon weight 11% (the
         capacity-fallback cordons are not affected).
+        Checked on the count links (2026-11-30): HPMS / counted one-direction
+        volume is 1.59 (Twin Cities) and 1.54 (Madison) on two-way links with
+        ``divided_only``, against 0.75 / 0.72 on divided links.
+      ``divided_only`` (the old behaviour): only links with no reverse twin
+        (a divided carriageway) are halved.
     """
-    split = config.get('freight', {}).get('hpms', {}).get('aadt_direction_split', 'divided_only')
+    split = config.get('freight', {}).get('hpms', {}).get('aadt_direction_split', 'always')
     if split == 'always':
         return set(link_ids)
     if split != 'divided_only':

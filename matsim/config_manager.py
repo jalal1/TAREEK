@@ -1025,6 +1025,30 @@ class ConfigManager:
         if freight_config.get('pce', {}).get('enabled', False):
             self._enable_vehicles_module(tree)
 
+    def configure_external(self, tree: ET.ElementTree) -> None:
+        """Activity types and strategies for the external subpopulation.
+
+        External agents (models/external) cross the region boundary at fixed
+        stations and times that come from data, so MATSim may re-route them
+        but not change their mode or their times. Their activities are not
+        scored: their utility outside the region is unknown.
+        """
+        ext = self.config.get('external', {})
+        if not ext.get('enabled', False):
+            return
+        from models.external import ACTIVITY_TYPES
+        for activity_type in ACTIVITY_TYPES:
+            self.add_activity_params(tree, activity_type, {
+                'typicalDuration': '01:00:00',
+                'scoringThisActivityAtAll': 'false',
+            })
+        self.set_replanning_strategies(
+            tree,
+            [{'strategyName': 'ChangeExpBeta', 'weight': 0.8},
+             {'strategyName': 'ReRoute', 'weight': 0.2}],
+            subpopulation=ext.get('subpopulation', 'external'),
+        )
+
     def _enable_vehicles_module(self, tree: ET.ElementTree) -> None:
         """Point MATSim at vehicles.xml and set the vehicles source.
 
@@ -1289,6 +1313,7 @@ class ConfigManager:
         # It reads the strategies the template plus configurable_params left in
         # place, and re-tags them, which only works once they are settled.
         self.configure_freight(tree, last_iteration)
+        self.configure_external(tree)
 
         # After every activity type has been registered (survey + freight),
         # check the config can actually score the plans it will be run with.
