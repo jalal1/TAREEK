@@ -388,6 +388,52 @@ def _road_label(df: pd.DataFrame, geo: pd.DataFrame, link_index) -> str:
     return f"{name or unnamed}{', near ' + near if near else ''}"
 
 
+COMPASS = ('N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW')
+
+
+def _offset_label(df: pd.DataFrame, geo: pd.DataFrame, link_index) -> str:
+    """'Main Street, 2.0 km S of Oak Avenue': for roads that _road_label cannot
+    tell apart.
+
+    Two roads with the same name can get the same nearby road (for example
+    when no other named road is within LOCATOR_RADIUS_M of either, and both
+    fall back to the same nearest one). The distance and direction from that
+    road's nearest link then tell them apart. Returns '' when there is no
+    named road to measure from.
+    """
+    name = str(df.at[link_index, 'name'] or '')
+    ref = _locator(df, geo, link_index, name, count=1)
+    x, y = geo.at[link_index, 'mx'], geo.at[link_index, 'my']
+    if not ref or not np.isfinite(x):
+        return ''
+    named = df['name'].fillna('').astype(str)
+    d2 = ((geo['mx'] - x) ** 2 + (geo['my'] - y) ** 2)[named == ref].dropna()
+    if d2.empty:
+        return ''
+    j = d2.idxmin()
+    dx, dy = x - geo.at[j, 'mx'], y - geo.at[j, 'my']
+    bearing = np.degrees(np.arctan2(dx, dy)) % 360.0   # 0 = north, clockwise
+    unnamed = ROUNDABOUT if geo.at[link_index, 'roundabout'] else '(no name)'
+    return (f"{name or unnamed}, {np.hypot(dx, dy) / 1000.0:.1f} km "
+            f"{COMPASS[int(round(bearing / 45.0)) % 8]} of {ref}")
+
+
+def _distinct_labels(df: pd.DataFrame, geo: pd.DataFrame, table: pd.DataFrame) -> List[str]:
+    """Road-table labels, one per row, with no two the same.
+
+    Labels that _road_label gives to more than one row get the distance and
+    direction from their nearby road (_offset_label); a label that is still
+    not unique gets the link id of its biggest change.
+    """
+    names = pd.Series([_road_label(df, geo, i) for i in table['peak_index']], index=table.index)
+    dup = names.duplicated(keep=False)
+    for k in names.index[dup]:
+        names[k] = _offset_label(df, geo, table.at[k, 'peak_index']) or names[k]
+    dup = names.duplicated(keep=False)
+    names[dup] = names[dup] + ' (link ' + table.loc[dup, 'link'].astype(str) + ')'
+    return names.tolist()
+
+
 def _road_table(df: pd.DataFrame, geo: pd.DataFrame, gained: bool) -> List[str]:
     """One row per road: its biggest change and how far the change reaches.
 
@@ -395,7 +441,7 @@ def _road_table(df: pd.DataFrame, geo: pd.DataFrame, gained: bool) -> List[str]:
     groups the links into roads (see road_geometry). 'Km affected' is the
     length of the road, one direction counted, whose change is at least
     ROAD_SPREAD of its biggest change. A road with no name, or with a name that
-    other roads also have, gets a nearby road in its label.
+    other roads also have, gets a nearby road in its label (see _distinct_labels).
     """
     open_links = df[(df['closed'] == '') & ~df['low_volume']]
     shown = open_links[open_links['change'] > 0] if gained else open_links[open_links['change'] < 0]
@@ -417,7 +463,7 @@ def _road_table(df: pd.DataFrame, geo: pd.DataFrame, gained: bool) -> List[str]:
             'link': peak['link_id'],
         })
     table = pd.DataFrame(rows).sort_values('peak', ascending=not gained).head(TOP_ROADS)
-    table['name'] = [_road_label(df, geo, i) for i in table['peak_index']]
+    table['name'] = _distinct_labels(df, geo, table)
     lines = ['| Road | Type | Biggest change | Before (that link) | Change % | Km affected | Link |',
              '|---|---|---:|---:|---:|---:|---|']
     for _, r in table.iterrows():
@@ -568,7 +614,8 @@ def build_markdown(base_dir: Path, run_dir: Path, df: pd.DataFrame, facts: Dict,
           "- **Road** (in the road tables): the links with the same name that are connected, "
           f"or less than {SAME_ROAD_GAP_M:.0f} m apart (the two sides of a divided road). Roads "
           "with the same name in different places are separate rows, and their label names a "
-          "nearby road. Links with no name (often freeways, ramps and roundabouts) are grouped "
+          "nearby road; when two rows would then have the same label, the label gives the "
+          "distance and direction from that road (for example '2.0 km S of Oak Avenue'). Links with no name (often freeways, ramps and roundabouts) are grouped "
           "the same way by road type, and are labelled with the two biggest nearby roads. "
           "Connected unnamed freeways can form one long row; the Link column shows where the "
           "biggest change is.",

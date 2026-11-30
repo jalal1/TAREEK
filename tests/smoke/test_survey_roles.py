@@ -66,9 +66,12 @@ def _person_days(rows):
 
 
 def _day(stops, date='2023-10-03'):
-    return pd.DataFrame([{B.DESTINATION_PURPOSE: d, B.DEPART_TIME: pd.Timestamp(f"{date} {dep}"),
+    """Trips of one day; each trip starts where the one before it ended (first: Home)."""
+    origins = [B.ACT_HOME] + [d for d, _, _ in stops[:-1]]
+    return pd.DataFrame([{B.ORIGIN_PURPOSE: o, B.DESTINATION_PURPOSE: d,
+                          B.DEPART_TIME: pd.Timestamp(f"{date} {dep}"),
                           B.ARRIVE_TIME: pd.Timestamp(f"{date} {arr}"), B.TRIP_WEIGHT: 1.0}
-                         for d, dep, arr in stops])
+                         for o, (d, dep, arr) in zip(origins, stops)])
 
 
 # ---------------------------------------------------------------------------

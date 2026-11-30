@@ -219,7 +219,25 @@ def test_road_table_shows_unnamed_roads_and_counts_one_direction():
     motorway = [r for name, r in rows.items() if name.startswith('(no name)')]
     assert len(motorway) == 1 and motorway[0][-1].strip(' |') == '6'
     assert any(name.startswith('(roundabout)') for name in rows)
-    # The two Main Streets are two rows, told apart by a nearby road.
-    assert sum(name.startswith('Main Street, near ') for name in rows) == 2
+    # The two Main Streets are two rows. No named road is within the locator
+    # radius of either, so both fall back to Oak Avenue; the distance and
+    # direction from it tell them apart.
+    assert 'Main Street, 2.0 km S of Oak Avenue' in rows
+    assert 'Main Street, 10.0 km E of Oak Avenue' in rows
     # Oak Avenue: two 1 km sides, counted once.
     assert rows['Oak Avenue'][5] == '1.0'
+
+
+def test_road_table_labels_are_unique_without_named_roads():
+    """Two unnamed motorways far apart, and no named road to measure from:
+    the link id of the biggest change tells the rows apart."""
+    from scenarios.compare import _road_table, road_geometry
+    df, links, nodes = _road_case()
+    keep = df['link_id'].isin(['3', '6', '7'])
+    df = df[keep].copy()
+    df['name'] = ''
+    df['road_type'] = 'motorway'
+    lines = _road_table(df, road_geometry(df, links, nodes), gained=True)
+    names = [line.split(' | ')[0].lstrip('| ') for line in lines[2:]]
+    assert len(names) == 2 and len(set(names)) == 2
+    assert all(n.startswith('(no name) (link ') for n in names)

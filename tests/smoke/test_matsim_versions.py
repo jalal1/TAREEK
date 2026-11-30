@@ -207,13 +207,19 @@ def test_one_thread_per_handler_config_value_wins(tmp_path):
 def test_rollback_needs_only_the_version_key(tmp_path):
     """matsim_2026 -> matsim_25 changes nothing else in config.xml, except
     the oneThreadPerHandler default (unsafe in 2025.0)."""
+    def tree(el):
+        # Elements and attributes only: the whitespace between elements is
+        # not part of the config, and removing a param leaves its neighbour's
+        # trailing whitespace behind.
+        return (el.tag, tuple(sorted(el.attrib.items())), tuple(tree(c) for c in el))
+
     def without_events_manager(root):
         for m in list(root.findall('module')):
             if m.get('name') == 'eventsManager':
                 for p in list(m.findall('param')):
                     if p.get('name') == 'oneThreadPerHandler':
                         m.remove(p)
-        return ET.tostring(root)
+        return tree(root)
     a = without_events_manager(_write_config_xml(tmp_path, 'matsim_25'))
     b = without_events_manager(_write_config_xml(tmp_path, 'matsim_2026'))
     assert a == b
