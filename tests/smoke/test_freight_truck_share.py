@@ -28,6 +28,9 @@ from models.freight.truck_share import (
     national_truck_share,
     resolve_truck_share,
 )
+from models.freight.hpms_match import HPMS_STATE_SERVICE  # noqa: E402
+
+TEST_URL = HPMS_STATE_SERVICE.format(state='AL', year=2024)
 
 
 # ---------------------------------------------------------------------------
@@ -253,13 +256,13 @@ def test_live_query_result_is_cached_and_reused(tmp_path, monkeypatch):
 def test_stale_cache_is_ignored(tmp_path):
     cache_dir = tmp_path / 'hpms'
     cache_dir.mkdir()
-    (cache_dir / 'hpms_01_1U.json').write_text(json.dumps({
+    client = HPMSClient(service_url=TEST_URL, cache_dir=cache_dir, cache_days=90)
+    client._cache_path('01', 1, False).write_text(json.dumps({
         'state_fips': '01', 'f_system': 1, 'is_rural': False,
         'single_unit': 0.05, 'combination': 0.11,
         'fetched_at': time.time() - 400 * 86400, 'detail': {},
     }), encoding='utf-8')
 
-    client = HPMSClient(cache_dir=cache_dir, cache_days=90)
     assert client.read_cache('01', 1, False) is None
 
 
@@ -267,9 +270,9 @@ def test_stale_cache_is_ignored(tmp_path):
 def test_corrupt_cache_entry_is_ignored(tmp_path):
     cache_dir = tmp_path / 'hpms'
     cache_dir.mkdir()
-    (cache_dir / 'hpms_01_1U.json').write_text('not json at all', encoding='utf-8')
+    client = HPMSClient(service_url=TEST_URL, cache_dir=cache_dir)
+    client._cache_path('01', 1, False).write_text('not json at all', encoding='utf-8')
 
-    client = HPMSClient(cache_dir=cache_dir)
     assert client.read_cache('01', 1, False) is None
 
 
@@ -279,7 +282,7 @@ def test_zero_traffic_response_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(HPMSClient, '_request', lambda self, url, params: {
         'features': [{'attributes': {'total_aadt': 0.0, 'total_su': 0.0,
                                      'total_cu': 0.0, 'n_segments': 0}}]})
-    client = HPMSClient(cache_dir=tmp_path)
+    client = HPMSClient(service_url=TEST_URL, cache_dir=tmp_path)
     assert client.query_live('01', 1, False) is None
 
 
@@ -287,7 +290,7 @@ def test_zero_traffic_response_is_rejected(tmp_path, monkeypatch):
 def test_disabled_client_does_not_query(monkeypatch):
     monkeypatch.setattr(HPMSClient, '_request', lambda self, url, params: (_ for _ in ()).throw(
         AssertionError("must not be called")))
-    client = HPMSClient(enabled=False)
+    client = HPMSClient(service_url=TEST_URL, enabled=False)
     assert client.query_live('01', 1, False) is None
 
 

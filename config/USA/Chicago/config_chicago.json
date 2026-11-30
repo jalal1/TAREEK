@@ -545,7 +545,6 @@
     "trips_per_day": null,
     "hpms": {
       "enabled": true,
-      "service_url": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/hpms_v2_view/FeatureServer/0",
       "cache_dir": "data/hpms",
       "cache_days": 90,
       "timeout_seconds": 30

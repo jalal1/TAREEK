@@ -36,6 +36,11 @@ from models.freight.hpms_match import (
     resolve_truck_aadt_by_link,
 )
 from models.freight.truck_share import national_truck_share
+from models.freight.hpms_match import (  # noqa: E402
+    HPMS_STATE_SERVICE, HPMSDataYearError, check_service_url, hpms_service_urls,
+    hpms_year, normalise_properties, service_field)
+
+TEST_URL = HPMS_STATE_SERVICE.format(state='MN', year=2024)
 
 
 # ---------------------------------------------------------------------------
@@ -227,6 +232,20 @@ def test_one_way_links_are_those_without_a_reverse_twin(tmp_path):
     path = _write_network(tmp_path)
     one_way = _one_way_links(path, {'nb', 'sb', 'two_f', 'two_r'})
     assert one_way == {'nb', 'sb'}
+
+
+@pytest.mark.smoke
+def test_every_link_is_halved_by_default(tmp_path):
+    """Item 55 / Q4 (2026-11-30): a MATSim link carries one direction, so the
+    two-way HPMS AADT is halved on every link; 'divided_only' is the old rule."""
+    from models.freight.hpms_match import _directional_links
+    path = _write_network(tmp_path)
+    ids = {'nb', 'sb', 'two_f', 'two_r'}
+    assert _directional_links({}, path, ids) == ids
+    old = {'freight': {'hpms': {'aadt_direction_split': 'divided_only'}}}
+    assert _directional_links(old, path, ids) == {'nb', 'sb'}
+    with pytest.raises(ValueError):
+        _directional_links({'freight': {'hpms': {'aadt_direction_split': 'x'}}}, path, ids)
 
 
 @pytest.mark.smoke
@@ -438,7 +457,7 @@ def test_unreachable_service_returns_no_features():
 
 @pytest.mark.smoke
 def test_geometry_cache_round_trips(tmp_path):
-    client = HPMSGeometryClient(cache_dir=tmp_path, cache_days=90)
+    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=90)
     bbox = (-86.9, 33.4, -86.6, 33.6)
     features = [{'geometry': {'type': 'LineString',
                               'coordinates': [[-86.8, 33.5], [-86.8, 33.6]]},
@@ -449,7 +468,7 @@ def test_geometry_cache_round_trips(tmp_path):
 
 @pytest.mark.smoke
 def test_stale_cache_is_ignored(tmp_path):
-    client = HPMSGeometryClient(cache_dir=tmp_path, cache_days=0)
+    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=0)
     bbox = (-1.0, -1.0, 1.0, 1.0)
     client.write_cache(bbox, [{'x': 1}])
     assert client.read_cache(bbox) is None
@@ -466,7 +485,7 @@ def test_incomplete_fetch_is_cached_but_never_served_as_complete(tmp_path):
     cordon match rate. The entry is still written — refetching is slow, and a
     partial region beats none — but reading it forces a refetch.
     """
-    client = HPMSGeometryClient(cache_dir=tmp_path, cache_days=90)
+    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=90)
     bbox = (-94.4, 44.0, -92.0, 46.4)
     client.write_cache(bbox, [{'x': 1}], complete=False)
 
@@ -477,7 +496,7 @@ def test_incomplete_fetch_is_cached_but_never_served_as_complete(tmp_path):
 @pytest.mark.smoke
 def test_cache_written_before_the_complete_flag_existed_still_reads(tmp_path):
     """Entries predating the flag have no 'complete' key and were complete."""
-    client = HPMSGeometryClient(cache_dir=tmp_path, cache_days=90)
+    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=90)
     bbox = (-1.0, -1.0, 1.0, 1.0)
     path = client._cache_path(bbox)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -489,7 +508,7 @@ def test_cache_written_before_the_complete_flag_existed_still_reads(tmp_path):
 
 @pytest.mark.smoke
 def test_corrupt_cache_is_ignored_not_fatal(tmp_path):
-    client = HPMSGeometryClient(cache_dir=tmp_path)
+    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path)
     bbox = (-1.0, -1.0, 1.0, 1.0)
     path = client._cache_path(bbox)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -585,3 +604,59 @@ def test_corridor_resolver_never_raises_when_hpms_is_off():
         Path('nope.xml'), _FakeConverter())
     assert aadt == {}
     assert 'skipped' in stats
+
+
+# ---------------------------------------------------------------------------
+# HPMS data year (item 59): never the 2020 data
+# ---------------------------------------------------------------------------
+
+@pytest.mark.smoke
+def test_hpms_year_is_the_newest_unless_set_and_refuses_2020():
+    assert hpms_year({}) == 2025
+    assert hpms_year({'counts': {'fha': {'year': 2023}}}) == 2025
+    assert hpms_year({'freight': {'hpms': {'year': 2024}},
+                      'counts': {'fha': {'year': 2023}}}) == 2024
+    with pytest.raises(HPMSDataYearError):
+        hpms_year({'freight': {'hpms': {'year': 2020}}})
+
+
+@pytest.mark.smoke
+def test_state_services_of_the_data_year():
+    urls = hpms_service_urls({'freight': {'hpms': {'year': 2024}}}, ['27', '55'])
+    assert urls == [HPMS_STATE_SERVICE.format(state='MN', year=2024),
+                    HPMS_STATE_SERVICE.format(state='WI', year=2024)]
+
+
+@pytest.mark.smoke
+def test_the_2020_services_are_refused():
+    old = ('https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/'
+           'hpms_v2_view/FeatureServer/0')
+    for url in (old, HPMS_STATE_SERVICE.format(state='MN', year=2020)):
+        with pytest.raises(HPMSDataYearError):
+            check_service_url(url)
+        with pytest.raises(HPMSDataYearError):
+            HPMSGeometryClient(service_url=url)
+    with pytest.raises(HPMSDataYearError):
+        hpms_service_urls({'freight': {'hpms': {'service_url': old}}}, ['27'])
+
+
+@pytest.mark.smoke
+def test_lower_case_fields_of_the_state_services_are_normalised():
+    p = normalise_properties({'aadt': 100, 'aadt_single_unit': 3, 'urban_id': 99999,
+                              'data_year': 2024, 'route_id': 'r'})
+    assert p == {'AADT': 100, 'AADT_SINGLE_UNIT': 3, 'URBAN_CODE': 99999,
+                 'DATA_YEAR': 2024, 'Route_ID': 'r'}
+    assert service_field(TEST_URL, 'URBAN_CODE') == 'urban_id'
+    assert service_field(TEST_URL, 'State_Code') == 'state_id'
+    assert service_field(TEST_URL, 'COUNTY_CODE') == 'county_id'
+
+
+@pytest.mark.smoke
+def test_cache_entries_of_another_service_are_not_served(tmp_path):
+    bbox = (-1.0, -1.0, 1.0, 1.0)
+    a = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path)
+    b = HPMSGeometryClient(service_url=HPMS_STATE_SERVICE.format(state='MN', year=2023),
+                           cache_dir=tmp_path)
+    a.write_cache(bbox, [{'x': 1}])
+    assert a.read_cache(bbox) == [{'x': 1}]
+    assert b.read_cache(bbox) is None

@@ -287,12 +287,9 @@ class HPMSClient:
     a simulation to stop.
     """
 
-    #: FHWA's own REST endpoint (geo.dot.gov) is blocked from our sandbox, as is
-    #: fhwa.dot.gov. The ArcGIS-hosted mirror is reachable and is what we use.
-    DEFAULT_SERVICE_URL = (
-        'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/'
-        'hpms_v2_view/FeatureServer/0'
-    )
+    #: Since 2026-11-30 the service is the FHWA state service of the HPMS data
+    #: year (``hpms_match.hpms_service_urls``). The ArcGIS-hosted
+    #: ``hpms_v2_view`` used before holds data year 2020 only and is refused.
 
     def __init__(
         self,
@@ -314,7 +311,11 @@ class HPMSClient:
             timeout_seconds: per-request timeout.
             enabled: false forces the offline path.
         """
-        self.service_url = service_url or self.DEFAULT_SERVICE_URL
+        from models.freight.hpms_match import check_service_url
+        if not service_url:
+            raise ValueError("HPMSClient needs a service_url (hpms_match.hpms_service_urls)")
+        check_service_url(service_url)
+        self.service_url = service_url
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self.cache_days = int(cache_days)
         self.timeout_seconds = float(timeout_seconds)
@@ -325,8 +326,10 @@ class HPMSClient:
     def _cache_path(self, state_fips: str, f_system: int, is_rural: bool) -> Optional[Path]:
         if self.cache_dir is None:
             return None
+        import hashlib
         suffix = 'R' if is_rural else 'U'
-        return self.cache_dir / f"hpms_{state_fips}_{f_system}{suffix}.json"
+        key = hashlib.sha1(self.service_url.encode('utf-8')).hexdigest()[:10]
+        return self.cache_dir / f"hpms_{key}_{state_fips}_{f_system}{suffix}.json"
 
     def read_cache(self, state_fips: str, f_system: int,
                    is_rural: bool) -> Optional[TruckShare]:
@@ -390,23 +393,25 @@ class HPMSClient:
         if not self.enabled:
             return None
 
+        from models.freight.hpms_match import service_field
+        fld = lambda n: service_field(self.service_url, n)  # noqa: E731
         # URBAN_CODE 99999 means rural; anything else is an urban area code.
-        urban_clause = ('URBAN_CODE = 99999' if is_rural
-                        else 'URBAN_CODE <> 99999')
-        where = (f"State_Code = {int(state_fips)} AND F_SYSTEM = {int(f_system)} "
-                 f"AND {urban_clause} AND AADT > 0")
+        urban_clause = (f"{fld('URBAN_CODE')} = 99999" if is_rural
+                        else f"{fld('URBAN_CODE')} <> 99999")
+        where = (f"{fld('State_Code')} = {int(state_fips)} AND {fld('F_SYSTEM')} = {int(f_system)} "
+                 f"AND {urban_clause} AND {fld('AADT')} > 0")
 
         params = {
             'where': where,
-            'outFields': 'AADT,AADT_SINGLE_UNIT,AADT_COMBINATION',
+            'outFields': ','.join(fld(n) for n in ('AADT', 'AADT_SINGLE_UNIT', 'AADT_COMBINATION')),
             'outStatistics': json.dumps([
-                {'statisticType': 'sum', 'onStatisticField': 'AADT',
+                {'statisticType': 'sum', 'onStatisticField': fld('AADT'),
                  'outStatisticFieldName': 'total_aadt'},
-                {'statisticType': 'sum', 'onStatisticField': 'AADT_SINGLE_UNIT',
+                {'statisticType': 'sum', 'onStatisticField': fld('AADT_SINGLE_UNIT'),
                  'outStatisticFieldName': 'total_su'},
-                {'statisticType': 'sum', 'onStatisticField': 'AADT_COMBINATION',
+                {'statisticType': 'sum', 'onStatisticField': fld('AADT_COMBINATION'),
                  'outStatisticFieldName': 'total_cu'},
-                {'statisticType': 'count', 'onStatisticField': 'AADT',
+                {'statisticType': 'count', 'onStatisticField': fld('AADT'),
                  'outStatisticFieldName': 'n_segments'},
             ]),
             'f': 'json',
@@ -545,8 +550,15 @@ def resolve_truck_share(
         if resolved is not None:
             f_system, is_rural, class_detail = resolved
 
+    from models.freight.hpms_match import hpms_service_urls
+    urls = hpms_service_urls(config, [state_fips])
+    if not urls:
+        # No state service for this FIPS code: the national table (layer 4).
+        fallback = national_truck_share(f_system, is_rural)
+        fallback.detail['functional_class'] = class_detail
+        return fallback
     client = HPMSClient(
-        service_url=hpms_config.get('service_url'),
+        service_url=urls[0],
         cache_dir=_hpms_cache_dir(config),
         cache_days=hpms_config.get('cache_days', 90),
         timeout_seconds=hpms_config.get('timeout_seconds', 30),
