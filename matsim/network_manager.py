@@ -444,3 +444,7 @@ class NetworkManager:
         if per_lane:
             from matsim.roundabouts import apply_roundabout_capacity
             apply_roundabout_capacity(network_path, per_lane)
+        signal = config.get('network', {}).get('signal_speed_factor')
+        if signal:
+            from matsim.signal_speed import apply_signal_speed_factor
+            apply_signal_speed_factor(network_path, signal)
