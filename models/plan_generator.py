@@ -69,6 +69,7 @@ class Activity:
     start_time: Optional[str] = None
     end_time: Optional[str] = None
     max_dur: Optional[str] = None  # Maximum duration for intermediate activities
+    link: Optional[str] = None     # MATSim link id; None lets MATSim take the nearest link
 
 
 @dataclass
@@ -291,9 +292,10 @@ class _BasePlanGenerator:
                 self.stats['chain_retries_too_short'] += 1
                 continue
 
-            # Check contains Work
+            # Check contains Work (or a WorkRelated stop: also a work day).
+            # The maximum below counts only Work.
             work_count = sum(1 for a in activities if a == BaseSurveyTrip.ACT_WORK)
-            if work_count == 0:
+            if not any(a in BaseSurveyTrip.WORK_ACTIVITIES for a in activities):
                 self.stats['chain_retries'] += 1
                 self.stats['chain_retries_missing_work'] += 1
                 continue
@@ -317,6 +319,15 @@ class _BasePlanGenerator:
         # logger.info(f"_assign_locations called with {len(activity_types)} activities")
         # logger.info(f"  Activity types: {activity_types}")
 
+        # The commute (LODES OD) goes to the work location. On a day with no
+        # Work stop, the first WorkRelated stop takes that place (a worker who
+        # goes straight to a worksite); every other WorkRelated stop is put at
+        # a survey distance like any secondary stop.
+        anchor_index = None
+        if BaseSurveyTrip.ACT_WORK not in activity_types:
+            anchor_index = next((i for i, a in enumerate(activity_types)
+                                 if a == BaseSurveyTrip.ACT_WORK_RELATED), None)
+
         for i, act_type in enumerate(activity_types):
             activity = Activity(
                 type=act_type,
@@ -329,11 +340,12 @@ class _BasePlanGenerator:
                 # All Home activities use home location (including intermediate returns)
                 activity.x, activity.y = home_loc
 
-            elif act_type == BaseSurveyTrip.ACT_WORK:
+            elif act_type == BaseSurveyTrip.ACT_WORK or i == anchor_index:
                 activity.x, activity.y = work_loc
 
             else:
-                # Assign POI
+                # Assign POI (WorkRelated: a job or home block, see
+                # build_work_related_candidates)
                 # logger.info(f"  Activity {i}: '{act_type}' - searching for POI near {current_location}")
                 poi = self._assign_poi_with_retry(current_location, act_type)
                 if poi is None:
@@ -360,7 +372,7 @@ class _BasePlanGenerator:
         Returns:
             True if any intermediate activity is 'Work'
         """
-        return any(act.type == BaseSurveyTrip.ACT_WORK for act in activities[1:-1])
+        return any(act.type in BaseSurveyTrip.WORK_ACTIVITIES for act in activities[1:-1])
 
     def _calculate_avg_trip_duration(self, survey_df: pd.DataFrame) -> float:
         """
@@ -749,7 +761,7 @@ class _WorkerPlanGenerator(_BasePlanGenerator):
                     chain_models[name] = TripChainModel(
                         cdf, home_boost_factor=home_boost,
                         length_distribution_df=all_cdf,
-                        required_activity=BaseSurveyTrip.ACT_WORK, max_required=max_work)
+                        required_activity=BaseSurveyTrip.WORK_ACTIVITIES, max_required=max_work)
             if len(chain_models) > 1:
                 self.chain_model = BlendedTripChainModel(chain_models, chains_w)
             else:
@@ -778,7 +790,7 @@ class _WorkerPlanGenerator(_BasePlanGenerator):
             all_chains_df = shared_data.get('all_chains_df')
             self.chain_model = TripChainModel(chains_df, home_boost_factor=home_boost,
                                               length_distribution_df=all_chains_df,
-                                              required_activity=BaseSurveyTrip.ACT_WORK, max_required=max_work)
+                                              required_activity=BaseSurveyTrip.WORK_ACTIVITIES, max_required=max_work)
             self.time_model = TripDurationModel(survey_df, config=config)
             self.activity_duration_model = ActivityDurationModel(
                 shared_data['persons'],
@@ -995,6 +1007,8 @@ class PlanGenerator(_BasePlanGenerator):
                 self.config = json.load(f)
         else:
             self.config = load_config()
+        from models.work_related import ensure_duration_defaults
+        ensure_duration_defaults(self.config)
 
         # Use data_dir from config if not provided
         if data_dir is None:
@@ -1241,7 +1255,7 @@ class PlanGenerator(_BasePlanGenerator):
         max_work = self.config.get('chains', {}).get('max_work_activities', 2)
         model = TripChainModel(chains_df, home_boost_factor=home_boost,
                                length_distribution_df=all_chains_df,
-                               required_activity=BaseSurveyTrip.ACT_WORK, max_required=max_work)
+                               required_activity=BaseSurveyTrip.WORK_ACTIVITIES, max_required=max_work)
 
         logger.info(f"  Chain model fitted with {len(chains_df)} patterns "
                     f"(length dist from {len(all_chains_df)} unfiltered)")
@@ -1264,7 +1278,7 @@ class PlanGenerator(_BasePlanGenerator):
                 continue
             per_source[name] = TripChainModel(chains_df, home_boost_factor=home_boost,
                                               length_distribution_df=all_chains_df,
-                                              required_activity=BaseSurveyTrip.ACT_WORK, max_required=max_work)
+                                              required_activity=BaseSurveyTrip.WORK_ACTIVITIES, max_required=max_work)
             logger.info(f"  Chain model for '{name}': {len(chains_df)} patterns "
                         f"(length dist from {len(all_chains_df)} unfiltered)")
 
@@ -1646,6 +1660,10 @@ class PlanGenerator(_BasePlanGenerator):
         home_coords = {z: d['centroid'] for z, d in home_locs_bg_dict.items()}
         work_coords = {z: d['centroid'] for z, d in work_locs_bg_dict.items()}
 
+        # Work trip distances from the survey (models/od_distance_calibration.py).
+        matrix, dist_cal = self._calibrate_work_distance(matrix, home_coords, work_coords)
+        diagnostics.update(distance_calibration=dist_cal)
+
         # Did the blend actually move any trips? The 'blended' branch can still
         # be a no-op when the survey's cells do not overlap the base matrix, and
         # reporting an active blend in that case overstates the survey's role.
@@ -1733,6 +1751,54 @@ class PlanGenerator(_BasePlanGenerator):
         diagnostics.write(experiment_dir)
 
         return matrix
+
+    def _calibrate_work_distance(self, matrix: pd.DataFrame, home_coords: Dict,
+                                 work_coords: Dict) -> Tuple[pd.DataFrame, Dict]:
+        """Balance the work OD matrix to the survey Home->Work distance bands.
+
+        Off unless od_matrix.distance_calibration.enabled is true. The survey
+        sources are those with an 'od' weight; when none of them has usable
+        Home->Work distances, the 'chains' sources are used.
+        """
+        from models.od_distance_calibration import (
+            DEFAULT_BANDS_KM, blended_band_shares, calibrate_od_distance,
+        )
+        cfg = self.config.get('od_matrix', {}).get('distance_calibration', {}) or {}
+        if not cfg.get('enabled', False):
+            return matrix, {"applied": False, "reason": "disabled"}
+
+        edges = tuple(float(x) for x in cfg.get('bands_km', DEFAULT_BANDS_KM))
+        if edges[0] != 0 or any(b <= a for a, b in zip(edges, edges[1:])):
+            raise ValueError(f"od_matrix.distance_calibration.bands_km must start at 0 "
+                             f"and increase, got {list(edges)}")
+        circuity = float(cfg.get('circuity', self.config.get('poi_assignment', {})
+                                 .get('survey_circuity', 1.25)))
+        max_km = float(cfg.get('max_survey_km', 200.0))
+
+        multi = self._all_survey_data is not None
+        per_source = self._all_survey_data if multi else {'survey': self.survey_df}
+        shares, info, role_used = None, {}, None
+        for role in (ROLE_OD, ROLE_CHAINS):
+            w = self._role_weights.get(role, {}) or {}
+            if not multi:
+                w = {'survey': 1.0} if any(v > 0 for v in w.values()) else {}
+            shares, info = blended_band_shares(per_source, w, edges, circuity, max_km)
+            if shares is not None:
+                role_used = role
+                break
+        if shares is None:
+            raise ValueError("od_matrix.distance_calibration is enabled but no survey has "
+                             f"enough Home->Work trips with a distance: {info}")
+
+        out, diag = calibrate_od_distance(
+            matrix, home_coords, work_coords, shares, edges,
+            zone_sqrt_area=self._zone_sqrt_area(self.blockid2homelocs),
+            intrazonal_factor=float(cfg.get('intrazonal_factor', 0.5)),
+            max_iterations=int(cfg.get('max_iterations', 100)),
+            tolerance=float(cfg.get('tolerance', 0.002)),
+        )
+        diag.update(circuity=circuity, survey_role=role_used, survey_sources=info)
+        return out, diag
 
     def _group_by_blockgroup(self, blockid_dict: Dict, is_home: bool = True) -> Dict:
         """Group blocks by census geography zone and calculate centroids.
@@ -2050,6 +2116,10 @@ class PlanGenerator(_BasePlanGenerator):
         # _process_od_pair() with the DB POI manager, not the worker code.
         from utils.rng import reseed
         base_seed = self.config.get('plan_generation', {}).get('random_seed', 42)
+        from models import work_related
+        if work_related.enabled(self.config):
+            raise ValueError("plan_generation.work_related_stops needs parallel plan generation "
+                             "(num_processes > 1): the sequential path has no WorkRelated locations")
         if self.config.get('poi_assignment', {}).get('stop_distance_source', 'survey') != 'nearest':
             logger.warning("Sequential plan generation does not support "
                            "poi_assignment.stop_distance_source; secondary stops use the "
@@ -2272,6 +2342,11 @@ class PlanGenerator(_BasePlanGenerator):
             total = sum(len(pois) for pois in poi_data.values())
             logger.info(f"Loading POIs from database: found {total} POIs (county-filtered)")
 
+            from models import work_related
+            if work_related.enabled(self.config):
+                poi_data[work_related.ACTIVITY] = work_related.build_work_related_candidates(
+                    self.blockid2worklocs, self.blockid2homelocs, work_related.home_weight(self.config))
+
             logger.info(f"Grouped POIs into {len(poi_data)} activity categories:")
             for activity, pois in poi_data.items():
                 logger.info(f"  - {activity}: {len(pois)} POIs")
@@ -2416,6 +2491,11 @@ class PlanGenerator(_BasePlanGenerator):
                 # Only add max_dur if it's not None
                 if activity.max_dur is not None:
                     act_attribs['max_dur'] = activity.max_dur
+
+                # A fixed link (external stations): the nearest link can be the
+                # other carriageway of a divided road.
+                if getattr(activity, 'link', None) is not None:
+                    act_attribs['link'] = activity.link
 
                 act_elem = ET.SubElement(plan_elem, 'activity', **act_attribs)
 
