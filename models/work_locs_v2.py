@@ -36,15 +36,25 @@ logger = setup_logger(__name__)
 # deliveries; construction draws material trucks to sites. They are
 # deliberately coarse — the point is to separate a distribution centre from an
 # office park, not to model any sector precisely.
+#
+# LODES WAC column order (LODES technical documentation, NAICS sectors):
+# CNS01 11 agriculture, CNS02 21 mining, CNS03 22 utilities, CNS04 23
+# construction, CNS05 31-33 manufacturing, CNS06 42 wholesale, CNS07 44-45
+# retail, CNS08 48-49 transportation and warehousing, CNS09 51 information,
+# CNS10-CNS20 services and public administration. Checked on the Dane County
+# sums (2023): CNS07 30,483 retail jobs, CNS08 8,775 transport/warehousing.
+# Before 2026-11-29 this map was one column off from CNS03 (utilities was read
+# from construction, retail from transport, transport from information);
+# databases written before the fix hold the old n_employees_freight.
 FREIGHT_SECTORS = {
     'CNS01': ('agriculture', 0.6),
     'CNS02': ('mining', 0.6),
-    'CNS04': ('utilities', 0.3),
-    'CNS05': ('construction', 0.8),
-    'CNS06': ('manufacturing', 1.0),
-    'CNS07': ('wholesale_trade', 1.0),
-    'CNS08': ('retail_trade', 0.5),
-    'CNS09': ('transport_warehousing', 1.2),
+    'CNS03': ('utilities', 0.3),
+    'CNS04': ('construction', 0.8),
+    'CNS05': ('manufacturing', 1.0),
+    'CNS06': ('wholesale_trade', 1.0),
+    'CNS07': ('retail_trade', 0.5),
+    'CNS08': ('transport_warehousing', 1.2),
 }
 
 #: Every CNS column LODES publishes, so the ETL can assert the freight subset

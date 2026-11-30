@@ -79,10 +79,16 @@ class FreightTrip:
     dest_cordon: Optional[str] = None
     origin_zone: Optional[str] = None
     dest_zone: Optional[str] = None
+    # Truck layer (models/freight/trucks.py): single_unit | combination, and
+    # the boundary station link, so the trip starts or ends on that road.
+    vehicle_class: Optional[str] = None
+    origin_link: Optional[str] = None
+    dest_link: Optional[str] = None
 
     def to_dict(self) -> Dict:
         return {
             'trip_class': self.trip_class,
+            'vehicle_class': self.vehicle_class,
             'departure': seconds_to_hms(self.departure_seconds),
             'origin_cordon': self.origin_cordon,
             'dest_cordon': self.dest_cordon,

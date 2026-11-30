@@ -55,10 +55,10 @@ def _frame(rows):
 def test_warehouse_outweighs_office_at_equal_headcount():
     """The whole point of item 12, as one assertion.
 
-    CNS09 is transport/warehousing; CNS10 is finance. Same 100 jobs, and the
+    CNS08 is transport/warehousing; CNS10 is finance. Same 100 jobs, and the
     attractor must not treat them alike.
     """
-    frame = _frame([{'C000': 100, 'CNS09': 100},
+    frame = _frame([{'C000': 100, 'CNS08': 100},
                     {'C000': 100, 'CNS10': 100}])
     values = freight_employment(frame)
     assert values[0] > 0
@@ -68,8 +68,22 @@ def test_warehouse_outweighs_office_at_equal_headcount():
 @pytest.mark.smoke
 def test_weights_are_applied_per_sector():
     """Manufacturing 1.0, retail 0.5 — a weighted sum, not a headcount."""
-    frame = _frame([{'C000': 100, 'CNS06': 50, 'CNS08': 50}])
+    frame = _frame([{'C000': 100, 'CNS05': 50, 'CNS07': 50}])
     assert freight_employment(frame)[0] == pytest.approx(50 * 1.0 + 50 * 0.5)
+
+
+@pytest.mark.smoke
+def test_sector_columns_follow_the_lodes_order():
+    """LODES: CNS03 utilities, CNS04 construction, CNS05 manufacturing,
+    CNS06 wholesale, CNS07 retail, CNS08 transport/warehousing, CNS09
+    information. The map was one column off before 2026-11-29."""
+    names = {k: v[0] for k, v in FREIGHT_SECTORS.items()}
+    assert names['CNS03'] == 'utilities'
+    assert names['CNS04'] == 'construction'
+    assert names['CNS05'] == 'manufacturing'
+    assert names['CNS07'] == 'retail_trade'
+    assert names['CNS08'] == 'transport_warehousing'
+    assert 'CNS09' not in FREIGHT_SECTORS          # information
 
 
 @pytest.mark.smoke
@@ -88,7 +102,7 @@ def test_freight_sectors_are_a_strict_subset_of_what_lodes_publishes():
 @pytest.mark.smoke
 def test_missing_sector_columns_degrade_to_a_partial_sum():
     """LODES column sets vary by year and state; a partial sum beats nothing."""
-    frame = pd.DataFrame([{'C000': 100, 'CNS06': 40, 'CNS09': 10}])
+    frame = pd.DataFrame([{'C000': 100, 'CNS05': 40, 'CNS08': 10}])
     assert freight_employment(frame)[0] == pytest.approx(40 * 1.0 + 10 * 1.2)
 
 
@@ -101,7 +115,7 @@ def test_no_sector_columns_at_all_returns_zeros_not_an_exception():
 
 @pytest.mark.smoke
 def test_nulls_in_sector_columns_are_treated_as_zero():
-    frame = _frame([{'C000': 100, 'CNS06': None, 'CNS09': 10}])
+    frame = _frame([{'C000': 100, 'CNS05': None, 'CNS08': 10}])
     assert freight_employment(frame)[0] == pytest.approx(12.0)
 
 

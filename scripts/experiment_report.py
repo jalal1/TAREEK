@@ -818,8 +818,13 @@ def _freight_section(summary: Dict[str, Any], baseline: Optional[Dict[str, Any]]
     L: List[str] = []
     L.append("## Freight")
     L.append("")
-    L.append("Boundary truck trips with at least one end outside the region "
-             "(E→I, I→E, E→E). Internal freight is out of scope.")
+    if freight.get("model") == "trucks":
+        L.append("Truck trips from data: boundary trucks (E→I, I→E, E→E) from the "
+                 "HPMS truck AADT at the external stations, and internal trucks "
+                 "(I→I) from the QRFM trip rates per job and household. No level knob.")
+    else:
+        L.append("Boundary truck trips with at least one end outside the region "
+                 "(E→I, I→E, E→E). Internal freight is out of scope.")
     L.append("")
 
     # -- what was generated ------------------------------------------------
@@ -842,6 +847,8 @@ def _freight_section(summary: Dict[str, Any], baseline: Optional[Dict[str, Any]]
          (bfreight.get("trips_by_class") or {}).get("internal_to_external")),
         ("E→E (through)", by_class.get("through"),
          (bfreight.get("trips_by_class") or {}).get("through")),
+        ("I→I (internal)", by_class.get("internal"),
+         (bfreight.get("trips_by_class") or {}).get("internal")),
         ("Truck share of traffic (%)", freight.get("truck_share_pct"),
          bfreight.get("truck_share_pct")),
         ("demand_scale", freight.get("demand_scale"),

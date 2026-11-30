@@ -75,11 +75,13 @@ def trips_to_plans(trips: Sequence[FreightTrip], config: Dict) -> List:
                     x=trip.origin_lon,
                     y=trip.origin_lat,
                     end_time=seconds_to_hms(trip.departure_seconds),
+                    link=trip.origin_link,
                 ),
                 Activity(
                     type=ACTIVITY_DESTINATION,
                     x=trip.dest_lon,
                     y=trip.dest_lat,
+                    link=trip.dest_link,
                 ),
             ],
             legs=[Leg(mode=mode)],
@@ -208,6 +210,14 @@ def generate_freight_plans(
     freight_config = config.get('freight', {})
     if not freight_config.get('enabled', False):
         return []
+
+    from models.freight.trucks import MODEL_CORDONS, MODEL_TRUCKS, VALID_MODELS
+    model = freight_config.get('model', MODEL_CORDONS)
+    if model not in VALID_MODELS:
+        raise ValueError(f"freight.model must be one of {VALID_MODELS}, got {model!r}")
+    if model == MODEL_TRUCKS:
+        from models.freight.trucks import generate_truck_plans
+        return generate_truck_plans(config, Path(network_path), summary_path=summary_path)
 
     from utils.coordinates import CoordinateConverter
 
@@ -360,6 +370,50 @@ def write_summary(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2, default=_json_default),
                         encoding='utf-8')
+        logger.info(f"Freight summary written to {path}")
+    except Exception as exc:  # noqa: BLE001 - reporting must not fail a run
+        logger.warning(f"Could not write freight summary (run unaffected): {exc}")
+
+
+def write_trucks_summary(path: Path, *, trips, info: Dict, config: Dict) -> None:
+    """freight_summary.json for freight.model='trucks'.
+
+    Keeps the keys that utils/experiment_summary.py and the report read
+    (n_trips, demand.trips_by_class, demand.source); the detail is under
+    'trucks'. Never raises.
+    """
+    from models.freight.trucks import CLASS_INTERNAL, MODEL_TRUCKS
+
+    sampler = DepartureSampler.from_config(config)
+    by_class: Dict[str, int] = {}
+    by_vehicle: Dict[str, int] = {}
+    for t in trips:
+        by_class[t.trip_class] = by_class.get(t.trip_class, 0) + 1
+        by_vehicle[t.vehicle_class] = by_vehicle.get(t.vehicle_class, 0) + 1
+    unscaled = sum(sum(c['unscaled'].values()) for c in info.get('by_class', {}).values())
+    payload = {
+        'enabled': True,
+        'model': MODEL_TRUCKS,
+        'n_trips': len(trips),
+        'demand': {
+            'source': 'hpms_stations+qrfm',
+            'trips_by_class': {k: by_class.get(k, 0) for k in (
+                'external_to_internal', 'internal_to_external', 'through', CLASS_INTERNAL)},
+            'trips_by_vehicle_class': by_vehicle,
+            'unscaled_trips': round(unscaled),
+            'demand_scale': None,
+            'scaling_factor': config.get('plan_generation', {}).get('scaling_factor', 1.0),
+        },
+        'truck_share': {},
+        'trucks': info,
+        'realised': {
+            'departure_distribution': [round(v, 5) for v in sampler.realised_distribution(
+                [t.departure_seconds for t in trips])],
+        },
+    }
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=2, default=_json_default), encoding='utf-8')
         logger.info(f"Freight summary written to {path}")
     except Exception as exc:  # noqa: BLE001 - reporting must not fail a run
         logger.warning(f"Could not write freight summary (run unaffected): {exc}")
