@@ -84,6 +84,20 @@ def test_missing_2026_jar_names_the_install_script(tmp_path, monkeypatch):
 
 
 @pytest.mark.smoke
+@pytest.mark.parametrize('make_lib', [False, True])
+def test_2026_jar_without_its_libraries_is_refused(tmp_path, monkeypatch, make_lib):
+    """Only the jar copied (no or an empty matsim_2026_lib): refused before the run."""
+    d26 = tmp_path / 'matsim_2026'
+    d26.mkdir()
+    (d26 / 'matsim-2026.0.jar').write_bytes(b'')
+    if make_lib:
+        (d26 / 'matsim_2026_lib').mkdir()
+    monkeypatch.setattr(versions, 'MATSIM_DIR', tmp_path)
+    with pytest.raises(FileNotFoundError, match='needs its libraries'):
+        versions.get_jar_path('matsim_2026')
+
+
+@pytest.mark.smoke
 def test_java_selection_per_version(fake_javas):
     # matsim_25: the current Java on PATH (21).
     assert versions.resolve_java({'version': 'matsim_25'}) == '/path/java'

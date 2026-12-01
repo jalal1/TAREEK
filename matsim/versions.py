@@ -152,6 +152,14 @@ def get_jar_path(version: str) -> Path:
     if not jars:
         hint = MATSIM_VERSIONS.get(version, {}).get('install_hint', '')
         raise FileNotFoundError(f"No MATSim jar found in {base}. {hint}".strip())
+    # A version that ships its dependencies in a lib folder (2026.0) cannot
+    # start without it; MATSim then fails only after the plans are made
+    # (NoClassDefFoundError, seen 2026-12-01 when only the jar was copied).
+    lib_dir = MATSIM_VERSIONS.get(version, {}).get('download', {}).get('lib_dir')
+    if lib_dir and not any((base / lib_dir).glob('*.jar')):
+        hint = MATSIM_VERSIONS.get(version, {}).get('install_hint', '')
+        raise FileNotFoundError(f"MATSim {version} needs its libraries in {base / lib_dir}, "
+                                f"but that folder is missing or empty. {hint}".strip())
     return jars[0]
 
 

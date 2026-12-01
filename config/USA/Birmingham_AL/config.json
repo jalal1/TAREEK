@@ -61,7 +61,7 @@
       },
       "survey_rate": "auto",
       "config_rate": 0.09,
-      "blend_weight": 0.7,
+      "blend_weight": 0.5,
       "share_adjustment": 0
     },
     "rail": {
@@ -79,7 +79,7 @@
       },
       "survey_rate": "auto",
       "config_rate": 0.06,
-      "blend_weight": 0.7,
+      "blend_weight": 0.5,
       "share_adjustment": 0
     },
     "walk": {
@@ -117,7 +117,7 @@
   "plan_generation": {
     "target_plans": "all",
     "scaling_factor": 0.25,
-    "work_scaling_multiplier": 1.2,
+    "work_scaling_multiplier": 1.15,
     "random_seed": 42,
     "skip_if_exists": false,
     "supported_chain_types": [
@@ -154,7 +154,7 @@
     "kde_bandwidth": "scott",
     "max_time_retries": 10,
     "max_duration_sample_attempts": 100,
-    "first_departure_source": "all_trips",
+    "first_departure_source": "first_of_day",
     "_first_departure_source_help": "all_trips | first_of_day. first_of_day draws the first departure of a day from a KDE of first-of-day survey trips only (fallback: all trips of the pair)"
   },
   "duration_constraints": {
@@ -216,7 +216,7 @@
     },
     "max_travel_buffer_minutes": 180,
     "min_evening_home_minutes": 0,
-    "over_budget": "trim",
+    "over_budget": "resample",
     "_over_budget_help": "trim | resample. resample redraws a schedule that overruns 24h (new start and durations); only the last retry trims",
     "trim_jitter_minutes": 15,
     "departure_jitter_minutes": 5
@@ -317,7 +317,7 @@
     }
   },
   "nonwork_purposes": {
-    "nonwork_trip_share": 2.0,
+    "nonwork_trip_share": 1.15,
     "Shopping": {
       "enabled": true,
       "trip_generation": {
@@ -330,7 +330,23 @@
         "alpha": 0.1
       },
       "poi_weighting": {
-        "enabled": true
+        "enabled": true,
+        "has_name": 1.5,
+        "brand_names": {
+          "Target": 3.0,
+          "Walmart": 3.0,
+          "Costco": 2.5,
+          "Aldi": 2.0,
+          "Kroger": 2.5,
+          "default": 1.0
+        },
+        "shop_type": {
+          "supermarket": 2.5,
+          "mall": 2.0,
+          "department_store": 2.0,
+          "convenience": 1.0,
+          "default": 1.0
+        }
       }
     },
     "School": {
@@ -342,10 +358,23 @@
       },
       "od_matrix": {
         "beta": "auto",
-        "alpha": 0.1
+        "alpha": 0.15
       },
       "poi_weighting": {
-        "enabled": true
+        "enabled": true,
+        "has_name": 1.5,
+        "school_type": {
+          "university": 3.0,
+          "college": 2.5,
+          "high_school": 2.0,
+          "middle_school": 1.8,
+          "elementary": 1.5,
+          "school": 1.5,
+          "default": 1.0
+        },
+        "brand_names": {
+          "default": 1.0
+        }
       }
     },
     "Social": {
@@ -360,7 +389,17 @@
         "alpha": 0.1
       },
       "poi_weighting": {
-        "enabled": true
+        "enabled": true,
+        "has_name": 1.5,
+        "amenity_type": {
+          "park": 2.0,
+          "gym": 2.0,
+          "sports_centre": 2.0,
+          "cinema": 2.5,
+          "theatre": 2.0,
+          "community_centre": 1.5,
+          "default": 1.0
+        }
       }
     },
     "Dining": {
@@ -375,7 +414,15 @@
         "alpha": 0.1
       },
       "poi_weighting": {
-        "enabled": true
+        "enabled": true,
+        "has_name": 1.5,
+        "amenity_type": {
+          "restaurant": 2.5,
+          "fast_food": 2.0,
+          "cafe": 1.5,
+          "bar": 1.5,
+          "default": 1.0
+        }
       }
     },
     "Other": {

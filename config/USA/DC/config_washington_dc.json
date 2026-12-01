@@ -152,7 +152,7 @@
   "plan_generation": {
     "target_plans": "all",
     "scaling_factor": 0.25,
-    "work_scaling_multiplier": 1.0,
+    "work_scaling_multiplier": 1.15,
     "random_seed": 42,
     "skip_if_exists": true,
     "supported_chain_types": [
@@ -188,7 +188,8 @@
   "time_models": {
     "kde_bandwidth": "scott",
     "max_time_retries": 10,
-    "max_duration_sample_attempts": 100
+    "max_duration_sample_attempts": 100,
+    "first_departure_source": "first_of_day"
   },
   "duration_constraints": {
     "activity_durations": {
@@ -246,7 +247,8 @@
       }
     },
     "max_travel_buffer_minutes": 180,
-    "min_evening_home_minutes": 180
+    "min_evening_home_minutes": 180,
+    "over_budget": "resample"
   },
   "poi_assignment": {
     "initial_radius_m": 2000,
@@ -322,9 +324,10 @@
       "qsim.numberOfThreads": 6,
       "qsim.flowCapacityFactor": 0.25,
       "qsim.storageCapacityFactor": 0.3,
-      "qsim.stuckTime": 120.0,
+      "qsim.stuckTime": 10.0,
       "_qsim.stuckTime_help": "Seconds the frontmost vehicle on a link may fail to move before it is pushed onto the next link. Gridlock escape valve: HIGHER = waits LONGER. Mersini & Ziemke (2026): stuckTime = 30s / sample_share (30.0 at 100%). Only qsim honours this; hermes ignores it.",
-      "linkStats.averageLinkStatsOverIterations": 5
+      "linkStats.averageLinkStatsOverIterations": 5,
+      "hermes.endTime": "36:00:00"
     },
     "write_intermediate_output": false
   },
@@ -356,7 +359,7 @@
     }
   },
   "nonwork_purposes": {
-    "nonwork_trip_share": 1.0,
+    "nonwork_trip_share": 1.15,
     "_nonwork_trip_share_help": "Factor on the survey travel probability of non-commute days (all segments). 1.0 = use the surveys as they are.",
     "Shopping": {
       "enabled": true,
@@ -497,7 +500,7 @@
         "alpha": 0.1
       },
       "poi_weighting": {
-        "enabled": false
+        "enabled": true
       }
     }
   },

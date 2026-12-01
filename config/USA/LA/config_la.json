@@ -86,7 +86,7 @@
       "survey_rate": "auto",
       "config_rate": 0.12,
       "_config_rate_help": "LA bus share target. ACS shows ~4-5% bus commute in LA County; non-work trips are lower. Set to 0.09 pre-filtering; chain_consistency intersection will reduce to ~3-4% in output",
-      "blend_weight": 0.7,
+      "blend_weight": 0.5,
       "_blend_weight_help": "Lean heavily on config_rate since NHTS national bus share (~2%) is below LA's actual usage",
       "share_adjustment": 0.0
     },
@@ -108,7 +108,7 @@
       "survey_rate": "auto",
       "config_rate": 0.13,
       "_config_rate_help": "LA rail share target. Metro Rail carries ~40% of LA transit riders; set to 0.06 pre-filtering; chain_consistency will reduce to ~2-3% in output",
-      "blend_weight": 0.7,
+      "blend_weight": 0.5,
       "_blend_weight_help": "Lean heavily on config_rate since NHTS national rail share (~1%) is below LA's actual usage",
       "share_adjustment": 0.0
     },
@@ -155,7 +155,7 @@
   "plan_generation": {
     "target_plans": "all",
     "scaling_factor": 0.1,
-    "work_scaling_multiplier": 1.0,
+    "work_scaling_multiplier": 1.15,
     "random_seed": 42,
     "skip_if_exists": true,
     "supported_chain_types": [
@@ -191,7 +191,8 @@
   "time_models": {
     "kde_bandwidth": "scott",
     "max_time_retries": 10,
-    "max_duration_sample_attempts": 100
+    "max_duration_sample_attempts": 100,
+    "first_departure_source": "first_of_day"
   },
   "duration_constraints": {
     "activity_durations": {
@@ -264,7 +265,8 @@
     "trim_jitter_minutes": 15,
     "_trim_jitter_minutes_help": "Random jitter (±minutes) added to trimmed activity durations to prevent departure clustering. 0 = no jitter",
     "departure_jitter_minutes": 5,
-    "_departure_jitter_minutes_help": "Random jitter (±minutes) added to first departure time to prevent clustering at KDE peaks. 0 = no jitter"
+    "_departure_jitter_minutes_help": "Random jitter (±minutes) added to first departure time to prevent clustering at KDE peaks. 0 = no jitter",
+    "over_budget": "resample"
   },
   "poi_assignment": {
     "initial_radius_m": 2000,
@@ -340,7 +342,7 @@
       "qsim.numberOfThreads": 30,
       "qsim.flowCapacityFactor": 0.1,
       "qsim.storageCapacityFactor": 0.1,
-      "qsim.stuckTime": 300.0,
+      "qsim.stuckTime": 10.0,
       "_qsim.stuckTime_help": "Seconds the frontmost vehicle on a link may fail to move before it is pushed onto the next link. Gridlock escape valve: HIGHER = waits LONGER. Mersini & Ziemke (2026): stuckTime = 30s / sample_share (30.0 at 100%). Only qsim honours this; hermes ignores it.",
       "linkStats.averageLinkStatsOverIterations": 5,
       "scoring.modeParams.pt.constant": 1,
@@ -356,7 +358,8 @@
       "transitRouter.maxBeelineWalkConnectionDistance": 400.0,
       "_estimator_transitRouter.maxBeelineWalkConnectionDistance": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting maxBeelineWalkConnectionDistance=350.0.",
       "transitRouter.directWalkFactor": 2,
-      "_estimator_transitRouter.directWalkFactor": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting directWalkFactor=1.8."
+      "_estimator_transitRouter.directWalkFactor": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting directWalkFactor=1.8.",
+      "hermes.endTime": "36:00:00"
     },
     "write_intermediate_output": false
   },
@@ -395,7 +398,7 @@
     }
   },
   "nonwork_purposes": {
-    "nonwork_trip_share": 1.0,
+    "nonwork_trip_share": 1.15,
     "_nonwork_trip_share_help": "Factor on the survey travel probability of non-commute days (all segments). 1.0 = use the surveys as they are.",
     "Shopping": {
       "enabled": true,

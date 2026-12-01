@@ -87,7 +87,7 @@
       },
       "survey_rate": "auto",
       "config_rate": 0.12,
-      "blend_weight": 0.7,
+      "blend_weight": 0.5,
       "share_adjustment": 0.0
     },
     "rail": {
@@ -107,7 +107,7 @@
       },
       "survey_rate": "auto",
       "config_rate": 0.13,
-      "blend_weight": 0.7,
+      "blend_weight": 0.5,
       "share_adjustment": 0.0
     },
     "walk": {
@@ -153,7 +153,7 @@
   "plan_generation": {
     "target_plans": "all",
     "scaling_factor": 0.12,
-    "work_scaling_multiplier": 1.3,
+    "work_scaling_multiplier": 1.15,
     "random_seed": 42,
     "skip_if_exists": false,
     "supported_chain_types": [
@@ -395,7 +395,7 @@
     }
   },
   "nonwork_purposes": {
-    "nonwork_trip_share": 2.0,
+    "nonwork_trip_share": 1.15,
     "_nonwork_trip_share_help": "Factor on the survey travel probability of non-commute days (all segments). 1.0 = use the surveys as they are.",
     "Shopping": {
       "enabled": true,
