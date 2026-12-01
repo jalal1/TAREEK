@@ -513,12 +513,12 @@ class ConfigValidator:
     REGULAR_MONTHS = {3, 4, 5, 9, 10, 11}
 
     def _validate_freight_config(self):
-        """freight.model: 'cordons' (boundary cordons + demand_scale) or 'trucks'."""
+        """freight.model: 'trucks' (default) or 'cordons' (boundary cordons + demand_scale)."""
         freight = self.config.get('freight', {}) or {}
         if not freight.get('enabled', False):
             return
         from models.freight.trucks import MODEL_TRUCKS, VALID_MODELS, settings
-        model = freight.get('model', 'cordons')
+        model = freight.get('model', MODEL_TRUCKS)
         if model not in VALID_MODELS:
             raise ConfigValidationError(f"freight.model must be one of {VALID_MODELS}, got {model!r}")
         if model == MODEL_TRUCKS:

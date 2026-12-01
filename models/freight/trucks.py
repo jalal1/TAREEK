@@ -68,6 +68,7 @@ from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
+#: freight.model: 'trucks' (default since owner Q12, 2026-12-01) or 'cordons' (the first version).
 MODEL_TRUCKS = 'trucks'
 MODEL_CORDONS = 'cordons'
 VALID_MODELS = (MODEL_CORDONS, MODEL_TRUCKS)

@@ -212,7 +212,7 @@ def generate_freight_plans(
         return []
 
     from models.freight.trucks import MODEL_CORDONS, MODEL_TRUCKS, VALID_MODELS
-    model = freight_config.get('model', MODEL_CORDONS)
+    model = freight_config.get('model', MODEL_TRUCKS)   # default 'trucks' since owner Q12, 2026-12-01
     if model not in VALID_MODELS:
         raise ValueError(f"freight.model must be one of {VALID_MODELS}, got {model!r}")
     if model == MODEL_TRUCKS:

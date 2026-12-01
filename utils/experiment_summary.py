@@ -709,7 +709,7 @@ def _freight_headline(freight: Dict, passenger_plans: int) -> Dict:
         '_comment': 'Truck trips: boundary (E-I, I-E, E-E) and, with '
                     'freight.model=trucks, internal (I-I). '
                     'Full detail in freight_summary.json.',
-        'model': freight.get('model', 'cordons'),
+        'model': freight.get('model', 'trucks'),
         'n_trips': n_trips,
         'share_of_all_agents_pct': (round(n_trips / total_with_freight * 100, 2)
                                     if total_with_freight else 0.0),

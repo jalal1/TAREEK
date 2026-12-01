@@ -127,12 +127,13 @@
     "max_chain_retries": 10,
     "num_processes": 30,
     "default_mode": "car",
-    "cache_demand": false
+    "cache_demand": false,
+    "work_related_stops": true
   },
   "od_matrix": {
     "source": "auto",
     "_source_help": "auto (default) prefers observed LODES OD and falls back to the gravity model with a loud log line when the region has no LODES coverage; lodes_od requires observed flows and fails if absent; gravity forces the estimated model",
-    "boundary_policy": "anchor",
+    "boundary_policy": "drop",
     "_boundary_policy_help": "drop (interim) discards I-E/E-I commutes and reports the counts; anchor re-points the out-of-region end at the in-region zone the trip crosses, so the in-region leg still loads the network. Anchor is the decided target (proposal D4) - switch once stage 3 is validated against counts",
     "alpha": 0.1,
     "friction": "power",
@@ -144,7 +145,10 @@
     "intrazonal_factor": 0.5,
     "_intrazonal_factor_help": "intrazonal distance = factor * sqrt(zone area); zone area is estimated from the spread of member block points",
     "max_iterations": 200,
-    "convergence_threshold": 0.03
+    "convergence_threshold": 0.03,
+    "distance_calibration": {
+      "enabled": true
+    }
   },
   "time_models": {
     "kde_bandwidth": "scott",
@@ -241,7 +245,10 @@
   },
   "network": {
     "clean_network": true,
-    "rebuild_network": true
+    "rebuild_network": true,
+    "signal_speed_factor": {
+      "factor": 0.7
+    }
   },
   "matsim": {
     "version": "matsim_2026",
@@ -394,8 +401,6 @@
     "_demand_source_help": "hpms_cordon | car_share | absolute",
     "truck_share": null,
     "_truck_share_help": "null = resolve from HPMS/national table; a number pins it",
-    "demand_scale": 0.3,
-    "_demand_scale_help": "fraction of observed boundary freight to simulate. 1.0 = the full HPMS-derived volume. NOT a calibration target - the cordon screenline cannot judge it, because its yardstick is the same cordon weighting the demand comes from. Lower it only as a deliberate throttle.",
     "trips_per_day": null,
     "hpms": {
       "enabled": true,
@@ -457,6 +462,17 @@
       "single_unit": 1.5,
       "combination": 2.5,
       "car": 1.0
+    },
+    "model": "trucks",
+    "trucks": {
+      "internal_level": "hpms"
     }
+  },
+  "external": {
+    "enabled": true,
+    "total_source": "stations",
+    "tour_times": "by_band",
+    "visitor_exit": "paired",
+    "station_choice": "bearing"
   }
 }

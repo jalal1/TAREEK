@@ -45,8 +45,8 @@ def test_list_metadata_and_variants():
     assert {'Los Angeles, CA', 'New York, NY-NJ', 'Madison, WI', 'Chicago, IL',
             'Twin Cities, MN-WI', 'Birmingham, AL'} <= {p['region'] for p in presets}
     twins = [p for p in presets if p['region'] == 'Twin Cities, MN-WI']
-    assert len(twins) == 2
-    assert len({p['display_name'] for p in twins}) == 2  # variants are told apart
+    assert len(twins) >= 2
+    assert len({p['display_name'] for p in twins}) == len(twins)  # variants are told apart
     for preset in presets:
         assert all(preset[k] for k in ('id', 'display_name', 'region', 'description', 'source_file'))
         # Location is derived from county data; without it there is no pin.

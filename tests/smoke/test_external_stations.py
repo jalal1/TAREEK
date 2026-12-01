@@ -67,6 +67,18 @@ def test_external_level_from_stations():
         external_level('counts', st_in, st_out, 1.05, 70000.0)
 
 
+def test_level_source_falls_back_to_nextgen_without_enough_hpms_data():
+    from models.external.generator import ExternalConfigError, resolve_level_source
+    hpms, cap = _st(0, INBOUND, 60000.0), _st(1, INBOUND, 40000.0)
+    hpms.volume_source, cap.volume_source = 'hpms', 'capacity'
+    assert resolve_level_source('stations', [hpms, cap], 0.5) == 'stations'      # 60% HPMS
+    assert resolve_level_source('stations', [hpms, cap], 0.7) == 'nextgen'       # below the minimum
+    assert resolve_level_source('stations', [], 0.5) == 'nextgen'                # no stations
+    assert resolve_level_source('nextgen', [hpms, cap], 0.5) == 'nextgen'
+    with pytest.raises(ExternalConfigError):
+        resolve_level_source('counts', [hpms], 0.5)
+
+
 def test_clipped_trunk_road_is_a_terminus(tmp_path):
     nodes = {'a': (10000, 20000), 'b': (35000, 20000)}
     net = _network(tmp_path / 'network.xml', nodes, [('in1', 'b', 'a', 'trunk')])

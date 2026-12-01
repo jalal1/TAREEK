@@ -1,14 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """External passenger traffic: E-I/I-E tours and E-E through trips.
 
-Method (external-station practice, NCHRP Report 716 ch. 4.10, with the totals
-from an independent source instead of the counts):
+Method (external-station practice, NCHRP Report 716 ch. 4.10):
 
 1. Stations = network links on the region boundary (stations.py). Their HPMS
-   car volumes give only the *shares* between the stations.
+   car volumes give the shares between the stations and, by default, the level.
 2. Totals = NextGen NHTS OD vehicle trips per weekday, by partner zone and
    purpose (nextgen.py). E-E trips = NextGen pairs whose line passes over the
-   region.
+   region. With ``external.total_source = 'stations'`` (default) all totals are
+   multiplied by one factor so that the inbound crossings equal the station
+   car volume x the weekday factor; when less than
+   ``external.min_hpms_volume_share`` (0.5) of the station volume has HPMS
+   data, the NextGen totals are used as they are ('nextgen').
 3. Station choice: for each direction, a partner x station matrix is balanced
    (IPF) so that the rows equal the NextGen partner totals and the columns
    equal the station shares. The seed exp(kappa*(cos(dtheta)-1)) prefers the
@@ -77,6 +80,15 @@ WORK_ACTIVITIES = BaseSurveyTrip.WORK_ACTIVITIES
 #: NHTS 2022 car-driver trips of 10 miles or more: Mon-Fri mean / 7-day mean
 #: (measured 1.10 for 10-25 mi, 1.02 for 25-50 mi, 0.94 for 50+ mi).
 DEFAULT_WEEKDAY_FACTOR = 1.05
+
+#: external.total_source: 'stations' (default) = the level from the HPMS car
+#: volumes at the boundary stations; 'nextgen' = the NextGen totals as they are.
+TOTAL_SOURCE_STATIONS = 'stations'
+TOTAL_SOURCE_NEXTGEN = 'nextgen'
+TOTAL_SOURCES = (TOTAL_SOURCE_STATIONS, TOTAL_SOURCE_NEXTGEN)
+#: external.min_hpms_volume_share: below this HPMS share of the station volume,
+#: 'stations' falls back to 'nextgen'.
+DEFAULT_MIN_HPMS_VOLUME_SHARE = 0.5
 
 
 class ExternalConfigError(ValueError):
@@ -424,6 +436,24 @@ def _locations(config: Dict, converter):
     return np.array(pts, float), np.array(pop, float), np.array(jobs, float)
 
 
+def resolve_level_source(source: str, stations: Sequence[Station], min_hpms_share: float) -> str:
+    """The level source to use: 'stations' falls back to 'nextgen' with a warning
+    when less than ``min_hpms_share`` of the station volume has an HPMS match
+    (the rest is capacity x ratio, which cannot set a level)."""
+    if source not in TOTAL_SOURCES:
+        raise ExternalConfigError(f"external.total_source must be one of {TOTAL_SOURCES}, got {source!r}")
+    if source != TOTAL_SOURCE_STATIONS:
+        return source
+    total = sum(s.volume for s in stations)
+    hpms = sum(s.volume for s in stations if s.volume_source == 'hpms')
+    share = hpms / total if total > 0 else 0.0
+    if share < min_hpms_share:
+        logger.warning(f"  External level: only {share:.0%} of the boundary station volume has HPMS data "
+                       f"(minimum {min_hpms_share:.0%}); the level falls back to the NextGen flows")
+        return TOTAL_SOURCE_NEXTGEN
+    return source
+
+
 def external_level(source: str, st_in: Sequence[Station], st_out: Sequence[Station],
                    weekday_factor: float, nextgen_crossings_in: float) -> Tuple[float, float]:
     """(factor on the NextGen external trips, station car crossings per weekday).
@@ -432,8 +462,8 @@ def external_level(source: str, st_in: Sequence[Station], st_out: Sequence[Stati
     volume at the stations (mean of the inbound and outbound station volumes,
     times the weekday factor). ``'nextgen'``: factor 1.
     """
-    if source not in ('nextgen', 'stations'):
-        raise ExternalConfigError(f"external.total_source must be 'nextgen' or 'stations', got {source!r}")
+    if source not in TOTAL_SOURCES:
+        raise ExternalConfigError(f"external.total_source must be one of {TOTAL_SOURCES}, got {source!r}")
     crossings = (sum(s.volume for s in st_in) + sum(s.volume for s in st_out)) / 2.0 * weekday_factor
     if source == 'stations' and nextgen_crossings_in > 0:
         return crossings / nextgen_crossings_in, crossings
@@ -514,12 +544,14 @@ def generate_external_plans(config: Dict, network_path: Path, survey_df: pd.Data
         if exit_mode == VISITOR_EXIT_PAIRED else [None] * len(st_in)
     n_exit_fallback = 0
 
-    # Level: NextGen (default) or the car volumes counted at the stations.
-    # Every external tour and through trip crosses inbound once, so the
-    # NextGen crossings are sum(rows_in). Measured on Madison: HPMS station
-    # cars x weekday factor = 176k a day inbound against 120k from NextGen;
-    # the Interstate count links near the county line got 0.6-0.7.
-    source = ext.get('total_source', 'nextgen')
+    # Level: the car volumes at the stations (default, owner Q10 2026-12-01)
+    # or NextGen. Every external tour and through trip crosses inbound once,
+    # so the NextGen crossings are sum(rows_in). Measured with HPMS 2024/2025
+    # and two-way halving: station cars x weekday factor = 1.32-1.38x the
+    # NextGen crossings (Madison, Twin Cities). With too little HPMS data the
+    # level falls back to NextGen.
+    source = resolve_level_source(str(ext.get('total_source', TOTAL_SOURCE_STATIONS)), stations,
+                                  float(ext.get('min_hpms_volume_share', DEFAULT_MIN_HPMS_VOLUME_SHARE)))
     level, station_crossings = external_level(source, st_in, st_out, wf, float(rows_in.sum()))
     logger.info(f"  External level: {source}; station cars x weekday factor {station_crossings:,.0f} "
                 f"vs NextGen crossings {rows_in.sum():,.0f} -> factor {level:.3f}")

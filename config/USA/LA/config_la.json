@@ -165,12 +165,13 @@
     "max_chain_retries": 10,
     "num_processes": 30,
     "default_mode": "car",
-    "cache_demand": true
+    "cache_demand": true,
+    "work_related_stops": true
   },
   "od_matrix": {
     "source": "auto",
     "_source_help": "auto (default) prefers observed LODES OD and falls back to the gravity model with a loud log line when the region has no LODES coverage; lodes_od requires observed flows and fails if absent; gravity forces the estimated model",
-    "boundary_policy": "anchor",
+    "boundary_policy": "drop",
     "_boundary_policy_help": "drop (interim) discards I-E/E-I commutes and reports the counts; anchor re-points the out-of-region end at the in-region zone the trip crosses, so the in-region leg still loads the network. Anchor is the decided target (proposal D4) - switch once stage 3 is validated against counts",
     "alpha": 0.1,
     "friction": "power",
@@ -182,7 +183,10 @@
     "intrazonal_factor": 0.5,
     "_intrazonal_factor_help": "intrazonal distance = factor * sqrt(zone area); zone area is estimated from the spread of member block points",
     "max_iterations": 200,
-    "convergence_threshold": 0.03
+    "convergence_threshold": 0.03,
+    "distance_calibration": {
+      "enabled": true
+    }
   },
   "time_models": {
     "kde_bandwidth": "scott",
@@ -291,7 +295,10 @@
   "network": {
     "clean_network": true,
     "rebuild_network": false,
-    "_rebuild_network_help": "If true, force regeneration of the network even if a cached version exists. Useful when the cached network has issues. After a successful rebuild, set back to false to re-enable caching"
+    "_rebuild_network_help": "If true, force regeneration of the network even if a cached version exists. Useful when the cached network has issues. After a successful rebuild, set back to false to re-enable caching",
+    "signal_speed_factor": {
+      "factor": 0.7
+    }
   },
   "matsim": {
     "version": "matsim_2026",
@@ -531,6 +538,87 @@
       "poi_weighting": {
         "enabled": true
       }
+    }
+  },
+  "external": {
+    "enabled": true,
+    "total_source": "stations",
+    "tour_times": "by_band",
+    "visitor_exit": "paired",
+    "station_choice": "bearing"
+  },
+  "freight": {
+    "_help": "Boundary truck trips (E-I, I-E, E-E). See docs/freight/design.md",
+    "enabled": true,
+    "demand_source": "hpms_cordon",
+    "_demand_source_help": "hpms_cordon | car_share | absolute",
+    "truck_share": null,
+    "_truck_share_help": "null = resolve from HPMS/national table; a number pins it",
+    "trips_per_day": null,
+    "hpms": {
+      "enabled": true,
+      "cache_dir": "data/hpms",
+      "cache_days": 90,
+      "timeout_seconds": 30
+    },
+    "hpms_match": {
+      "_help": "Stage 9: match each cordon to its HPMS segment so weights come from observed truck AADT instead of capacity. Any failure falls back to capacity; it never stops a run.",
+      "radius_m": 150.0,
+      "_radius_m_help": "how far from a cordon to look for an HPMS centreline; must exceed a carriageway separation without reaching a different road",
+      "bearing_tolerance_deg": 45.0,
+      "_bearing_tolerance_help": "direction agreement required. Without it an inbound cordon takes the opposing carriageway's volume ~half the time",
+      "bbox_pad_km": 5.0,
+      "min_truck_aadt": 50.0,
+      "_min_truck_aadt_help": "skip segments below this truck AADT server-side; they cannot inform a truck weight and they dominate the payload",
+      "timeout_seconds": 120
+    },
+    "class_shares": {
+      "external_to_internal": 0.35,
+      "internal_to_external": 0.35,
+      "through": 0.3
+    },
+    "cordon": {
+      "min_freespeed_ms": 22.0,
+      "min_capacity_vph": 1500,
+      "min_peripherality": 0.6,
+      "_min_peripherality_help": "1.0 = on the network envelope; 0.4-0.8 is the usable range",
+      "dedupe_radius_m": 1500,
+      "envelope_bins": 36,
+      "envelope_percentile": 99.0,
+      "weight_by": "hpms_truck_aadt",
+      "_weight_by_help": "hpms_truck_aadt | capacity. Observed truck volume where a cordon matched HPMS, capacity elsewhere; 'capacity' ignores observations entirely (ablation control)",
+      "fail_if_none_found": true
+    },
+    "internal_attractor": "freight_employment",
+    "_internal_attractor_help": "employment (all jobs weighted equally) | freight_employment (weighted goods-producing/handling CNS* sectors - a warehouse and an office of equal headcount are no longer equal). Falls back to employment with a warning if the work-location ETL predates the sector columns.",
+    "od_matrix": {
+      "friction": "exponential",
+      "beta": 0.02,
+      "_beta_help": "1/KM, not the QRFM 1/minute - see design.md section 2"
+    },
+    "departure_distribution": {
+      "_help": "24 hourly weights each; normalised on load, need not sum to 1",
+      "business_day": null,
+      "through": null
+    },
+    "mode": "car",
+    "subpopulation": "freight",
+    "require_events": true,
+    "_require_events_help": "sets writeEventsInterval so tier-2 validation can isolate trucks",
+    "vehicle_mix": {
+      "single_unit": 0.45,
+      "combination": 0.55
+    },
+    "pce": {
+      "enabled": false,
+      "_help": "stage 6: write vehicles.xml and set vehiclesSource. Must be its own run.",
+      "single_unit": 1.5,
+      "combination": 2.5,
+      "car": 1.0
+    },
+    "model": "trucks",
+    "trucks": {
+      "internal_level": "hpms"
     }
   }
 }

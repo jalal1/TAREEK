@@ -280,7 +280,8 @@ def test_hpms_missing_truck_aadt_gets_the_share_of_its_f_system():
     km = 1.609344
     assert out['single_unit'] == pytest.approx((60 + 3 * 2000 * 0.06) * km, rel=1e-3)
     assert out['combination'] == pytest.approx((40 + 3 * 2000 * 0.04) * km, rel=1e-3)
-    assert out['reported_single_unit'] == pytest.approx(60 * km, rel=1e-3)
+    # region_truck_km rounds every total to whole km (60 x 1.609 = 96.6 -> 97)
+    assert out['reported_single_unit'] == pytest.approx(60 * km, abs=0.5)
 
 
 def test_internal_trucks_fill_the_hpms_truck_km():
