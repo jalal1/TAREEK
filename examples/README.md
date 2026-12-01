@@ -9,6 +9,8 @@ them. Each README has a link to the full results at the top.
 
 | Region | Date | Full results |
 |--------|------|--------------|
+| [Madison, WI](madison-20261201/) | 2026-12-01 | [madison-20261201](https://github.com/jalal1/TAREEK-examples/tree/main/madison-20261201) |
+| [Birmingham, AL](birmingham-20261201/) | 2026-12-01 | [birmingham-20261201](https://github.com/jalal1/TAREEK-examples/tree/main/birmingham-20261201) |
 | [Twin Cities, MN-WI](twincities-20261130/) | 2026-11-30 | [twincities-20261130](https://github.com/jalal1/TAREEK-examples/tree/main/twincities-20261130) |
 | [Madison, WI](madison-20261130/) | 2026-11-30 | [madison-20261130](https://github.com/jalal1/TAREEK-examples/tree/main/madison-20261130) |
 | [Los Angeles, CA](losangeles-20261006/) | 2026-10-06 | [losangeles-20261006](https://github.com/jalal1/TAREEK-examples/tree/main/losangeles-20261006) |
