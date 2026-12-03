@@ -160,14 +160,19 @@ class OSMDownloader:
         start_time = time.time()
 
         # Stream download for large files
-        response = requests.get(url, stream=True)
+        # (connect, read) timeout: a stalled connection fails instead of
+        # holding the run; a slow but active download is not cut.
+        response = requests.get(url, stream=True, timeout=(30, 300))
         response.raise_for_status()
 
         total_size = int(response.headers.get('content-length', 0))
         downloaded = 0
         last_progress_log = 0
 
-        with open(download_path, 'wb') as f:
+        # Write to a .part file and rename at the end: a stopped run must not
+        # leave a partial file that later runs take as the cached extract.
+        part_path = download_path.with_name(download_path.name + '.part')
+        with open(part_path, 'wb') as f:
             for chunk in response.iter_content(chunk_size=8192 * 128):  # 1MB chunks
                 f.write(chunk)
                 downloaded += len(chunk)
@@ -177,6 +182,10 @@ class OSMDownloader:
                     if progress - last_progress_log >= 10:
                         logger.info(f"Download progress: {progress:.1f}%")
                         last_progress_log = progress
+        if total_size > 0 and downloaded != total_size:
+            part_path.unlink(missing_ok=True)
+            raise RuntimeError(f"OSM download incomplete: {downloaded} of {total_size} bytes from {url}")
+        part_path.replace(download_path)
 
         download_time = time.time() - start_time
         file_size_mb = download_path.stat().st_size / 1024 / 1024

@@ -19,6 +19,12 @@ logger = setup_logger(__name__)
 # Overpass servers reject the default Python-urllib UA with HTTP 406. Wrap the
 # bare urlopen call inside overpy with a Request that carries a real UA.
 _OVERPASS_UA = "TAREEK/1.0 (research; https://github.com/jalal1/TAREEK)"
+# overpy calls urlopen with no timeout, so a dead connection to a mirror
+# blocks the run forever (Denver 2026-12-01: 30 min on one open socket). The
+# timeout is per socket operation and is above the longest server-side query
+# timeout (240 s), so a slow but active download is not cut. A timeout raises,
+# and the caller retries and rotates to the next mirror.
+OVERPASS_SOCKET_TIMEOUT_S = 300
 
 
 def _overpy_urlopen_with_ua(url, data=None, *args, **kwargs):
@@ -26,6 +32,8 @@ def _overpy_urlopen_with_ua(url, data=None, *args, **kwargs):
         "User-Agent": _OVERPASS_UA,
         "Referer": "https://github.com/jalal1/TAREEK",
     })
+    if not args:
+        kwargs.setdefault('timeout', OVERPASS_SOCKET_TIMEOUT_S)
     return _stdlib_urlopen(req, *args, **kwargs)
 
 
@@ -70,8 +78,10 @@ class POIManager:
     # See: https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances
     DEFAULT_OVERPASS_URLS = [
         'https://overpass-api.de/api/interpreter',
+        # overpass.private.coffee is the same machine (2026-12-01), so it is
+        # not a second fallback.
         'https://overpass.kumi.systems/api/interpreter',
-        'https://overpass.private.coffee/api/interpreter',
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
     ]
 
     def __init__(self,
@@ -124,17 +134,20 @@ class POIManager:
         # HTTP status codes that indicate the SERVER is the problem, not the query
         server_indicators = ('406', '403', '429', '502', '503', '504',
                              'gateway', 'unavailable', 'too many requests',
-                             'not acceptable', 'forbidden')
+                             'not acceptable', 'forbidden', 'timed out')
         return any(s in msg for s in server_indicators)
 
-    def _rotate_overpass_server(self) -> bool:
-        """Switch to the next Overpass mirror. Returns True if a different
-        server is now active, False if all servers have been tried."""
-        if self._active_url_idx + 1 >= len(self.overpass_urls):
+    def _rotate_overpass_server(self, reason: str = '') -> bool:
+        """Switch to the next Overpass mirror, round the list: after the last
+        mirror the primary is used again (a refusal for too many queries is
+        temporary, and a dead mirror must not hold the run for the rest of
+        the fetch). Returns False only when there is a single server."""
+        if len(self.overpass_urls) < 2:
             return False
-        self._active_url_idx += 1
+        self._active_url_idx = (self._active_url_idx + 1) % len(self.overpass_urls)
         new_url = self.overpass_urls[self._active_url_idx]
-        logger.warning(f"Rotating to fallback Overpass server: {new_url}")
+        logger.warning(f"Rotating to Overpass server: {new_url}"
+                       + (f" (after: {reason[:160]})" if reason else ""))
         self.overpass = overpy.Overpass(url=new_url)
         return True
 
@@ -149,7 +162,7 @@ class POIManager:
                 return self.overpass.query(query)
             except Exception as exc:
                 last_exc = exc
-                if self._is_server_error(exc) and self._rotate_overpass_server():
+                if self._is_server_error(exc) and self._rotate_overpass_server(str(exc)):
                     logger.info("Retrying same query on the next Overpass server...")
                     continue
                 raise
@@ -261,16 +274,34 @@ area["wikipedia"="{wikipedia_tag}"]->.boundary;
 out center;
 """
 
-    def _get_county_bbox(self, county_name_full: str, state_name: str) -> Optional[Tuple[float, float, float, float]]:
-        """Get bounding box for a county using OSMnx geocoding.
+    def _get_county_bbox(self, county_name_full: str, state_name: str,
+                         fips: Optional[str] = None) -> Optional[Tuple[float, float, float, float]]:
+        """Get the bounding box of a county: the Census county polygon by FIPS
+        first, OSMnx geocoding of the name second.
+
+        Geocoding can return a point instead of the county: "Denver County,
+        Colorado" gave a box of 0.0001 x 0.0005 degrees (2026-12-01), so the
+        box query found almost no POIs.
 
         Args:
             county_name_full: Full county name from Census NAMELSAD (e.g., 'McHenry County', 'District of Columbia')
             state_name: State name (e.g., 'Illinois')
+            fips: 5-digit county GEOID, for the Census polygon
 
         Returns:
-            Tuple of (south, west, north, east) or None if geocoding fails
+            Tuple of (south, west, north, east) or None if both ways fail
         """
+        data_dir = getattr(self, '_data_dir', None)
+        if fips and data_dir:
+            try:
+                from utils.region_utils import load_county_polygons
+                polys = load_county_polygons([fips], data_dir)
+                if polys:
+                    minx, miny, maxx, maxy = polys[0].bounds
+                    return (miny, minx, maxy, maxx)
+            except Exception as e:  # noqa: BLE001 - fall back to geocoding
+                logger.warning(f"Census polygon of {fips} not usable for the POI box: {e}")
+
         import osmnx as ox
 
         try:
@@ -289,7 +320,8 @@ out center;
             logger.warning(f"Failed to geocode {county_name_full}, {state_name}: {e}")
             return None
 
-    def _build_overpass_query_bbox(self, county_name_full: str, state_name: str) -> str:
+    def _build_overpass_query_bbox(self, county_name_full: str, state_name: str,
+                                   fips: Optional[str] = None) -> str:
         """Build Overpass query using bounding box as fallback strategy.
 
         This is more reliable than tag-based queries when OSM data lacks proper
@@ -313,7 +345,7 @@ out center;
         tag_filters = list(set(tag_filters))
 
         # Get bounding box for county
-        bbox = self._get_county_bbox(county_name_full, state_name)
+        bbox = self._get_county_bbox(county_name_full, state_name, fips)
         if not bbox:
             raise Exception(f"Could not determine bounding box for {county_name_full}, {state_name}")
 
@@ -513,6 +545,7 @@ out center;
         from models.models import County, State
 
         county_geoids = config['region']['counties']
+        self._data_dir = config.get('data', {}).get('data_dir')
 
         # Resolve FIPS → county name + state name from DB
         counties_info = []  # List of (state_fips, county_fips, county_name, state_name)
@@ -557,14 +590,19 @@ out center;
             logger.info(f"Fetching POIs for county: {county_name} in {state_name} (FIPS: {state_fips}{county_fips})")
             full_fips = f"{state_fips}{county_fips}"
 
-            # Try multiple query strategies with fallback (FIPS → Wikipedia → BBox)
+            # 1. The local OSM extract (no public server, no rate limit).
+            if self._data_dir and self._fetch_county_pois_local(
+                    state_name, full_fips, county_name, state_fips, county_fips):
+                continue
+
+            # 2. Overpass. Try multiple query strategies with fallback (FIPS → Wikipedia → BBox)
             strategies = [
                 ('FIPS', lambda cn=county_name, sn=state_name, ff=full_fips, cf=county_full:
                     self._build_overpass_query([cn], sn, fips_codes=[ff], county_names_full=[cf])),
                 ('Wikipedia', lambda cf=county_full, sn=state_name:
                     self._build_overpass_query_wikipedia(cf, sn)),
-                ('BBox', lambda cf=county_full, sn=state_name:
-                    self._build_overpass_query_bbox(cf, sn)),
+                ('BBox', lambda cf=county_full, sn=state_name, ff=full_fips:
+                    self._build_overpass_query_bbox(cf, sn, ff)),
             ]
 
             result = None
@@ -627,6 +665,30 @@ out center;
         else:
             logger.info(f"{CHECK_MARK} All counties processed successfully")
     
+    def _fetch_county_pois_local(self, state_name: str, geoid: str, county_name: str,
+                                 state_fips: str, county_fips: str) -> bool:
+        """Read the POIs of one county from the local Geofabrik extract
+        (models.poi_local). False when that path is not possible, so the
+        caller uses Overpass."""
+        from types import SimpleNamespace
+        from models.poi_local import county_pois
+        try:
+            t0 = time.time()
+            elements = county_pois(state_name, geoid, self._data_dir, ACTIVITY_OSM_TAGS)
+        except Exception as e:  # noqa: BLE001 - Overpass is the fallback
+            logger.warning(f"Local OSM POIs not available for {county_name} ({geoid}): {e}; using Overpass")
+            return False
+        if not elements:
+            logger.warning(f"Local OSM extract has no POIs inside {county_name} ({geoid}); using Overpass")
+            return False
+        nodes = [SimpleNamespace(id=oid, tags=tags, lat=lat, lon=lon) for oid, tags, lat, lon in elements]
+        logger.info(f"✓ Local OSM extract: {len(nodes)} POI elements in {county_name} "
+                    f"({time.time() - t0:.1f} s)")
+        self._process_osm_result(SimpleNamespace(nodes=nodes, ways=[]), source='county',
+                                 source_names=[county_name.lower()],
+                                 state_fips=state_fips, county_fips=county_fips)
+        return True
+
     def fetch_pois_by_city(self, city_name: str, state_fips: str, county_fips: str, wait_time: float = 5.0):
         """
         Fetch POIs by city name and store in DuckDB.
