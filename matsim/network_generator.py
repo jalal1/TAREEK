@@ -12,7 +12,7 @@ When matsim.transit_network is true, uses pt2matsim pipeline instead:
 import subprocess
 import time
 import xml.etree.ElementTree as ET
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import logging
@@ -22,6 +22,12 @@ from matsim.osm_downloader import OSMDownloader
 from data_sources.gtfs_manager import resolve_gtfs_file
 
 logger = logging.getLogger(__name__)
+
+# GTFS-Flex tables hold whole area shapes in one field (Island Transit
+# areas.txt, Seattle 2026-12-01: 136,908 characters). The csv module stops at
+# 131,072 by default, and the run fails in the transit step.
+import csv as _csv
+_csv.field_size_limit(2**31 - 1)
 
 
 def _read_gtfs_rows(path):
@@ -39,6 +45,146 @@ def _read_gtfs_rows(path):
         reader.fieldnames = fieldnames
         rows = list(reader)
     return rows, fieldnames
+
+
+DUPLICATE_FEED_TRIP_SHARE = 0.9
+# Two versions of one feed keep most routes and headsigns but change part of
+# the timetable (King County Metro mdb-267 / mdb-1330: 86.6% of the trips per
+# route and headsign in common). Different agencies share almost none.
+DUPLICATE_FEED_SIGNATURE_SHARE = 0.8
+
+
+def _feed_trip_keys(feed_dir: Path) -> set:
+    """(trip_id, route_id, service_id) of every trip in a feed; empty if none."""
+    trips = resolve_gtfs_file(feed_dir, 'trips.txt')
+    if trips is None or not Path(trips).exists():
+        return set()
+    try:
+        rows, _ = _read_gtfs_rows(trips)
+    except Exception as exc:  # noqa: BLE001 - an unreadable feed is checked later
+        logger.warning(f"  Could not read {trips} for the duplicate check: {exc}")
+        return set()
+    return {(r.get('trip_id', ''), r.get('route_id', ''), r.get('service_id', '')) for r in rows}
+
+
+def _feed_trip_signature(feed_dir: Path) -> Counter:
+    """Trips per (route name, headsign): the same service in two versions of a
+    feed has other trip ids but the same routes and headsigns."""
+    trips = resolve_gtfs_file(feed_dir, 'trips.txt')
+    routes = resolve_gtfs_file(feed_dir, 'routes.txt')
+    if trips is None or routes is None or not Path(trips).exists() or not Path(routes).exists():
+        return Counter()
+    try:
+        route_rows, _ = _read_gtfs_rows(routes)
+        trip_rows, _ = _read_gtfs_rows(trips)
+    except Exception as exc:  # noqa: BLE001 - an unreadable feed is checked later
+        logger.warning(f"  Could not read {feed_dir} for the duplicate check: {exc}")
+        return Counter()
+    name = {r.get('route_id', ''): ((r.get('route_short_name') or '').strip(),
+                                    (r.get('route_long_name') or '').strip()) for r in route_rows}
+    return Counter((name.get(t.get('route_id', ''), ('', '')),
+                    (t.get('trip_headsign') or '').strip()) for t in trip_rows)
+
+
+def _signature_share(small: Counter, large: Counter) -> float:
+    total = sum(small.values())
+    if not total:
+        return 0.0
+    return sum(min(n, large.get(k, 0)) for k, n in small.items()) / total
+
+
+FEED_EXPIRY_GRACE_DAYS = 365
+
+
+def feed_service_end(feed_dir: Path) -> Optional[str]:
+    """Last service date of a feed (YYYYMMDD) from calendar.txt end_date and
+    the added dates of calendar_dates.txt; None when neither can be read."""
+    last = None
+    cal = resolve_gtfs_file(feed_dir, 'calendar.txt')
+    if cal is not None and Path(cal).exists():
+        try:
+            rows, _ = _read_gtfs_rows(cal)
+            ends = [r.get('end_date', '').strip() for r in rows if r.get('end_date', '').strip().isdigit()]
+            if ends:
+                last = max(ends)
+        except Exception:  # noqa: BLE001
+            pass
+    cd = resolve_gtfs_file(feed_dir, 'calendar_dates.txt')
+    if cd is not None and Path(cd).exists():
+        try:
+            rows, _ = _read_gtfs_rows(cd)
+            added = [r.get('date', '').strip() for r in rows
+                     if r.get('exception_type', '').strip() == '1' and r.get('date', '').strip().isdigit()]
+            if added:
+                last = max([last] + added) if last else max(added)
+        except Exception:  # noqa: BLE001
+            pass
+    return last
+
+
+def feed_is_expired(feed_dir: Path, today=None, grace_days: int = FEED_EXPIRY_GRACE_DAYS) -> Tuple[bool, Optional[str]]:
+    """True when the feed's own timetable ended more than grace_days ago.
+
+    The schedule takes the busiest day inside each feed's own dates, so an
+    ended feed would add service that no longer runs. A feed with no dates
+    is kept. The grace is one year: the catalog link of a running agency can
+    give a timetable that stopped being updated some months ago (Atlanta
+    MARTA, 2026-12-02: ended 2026-08-21) and still shows its routes and
+    frequencies, while the feeds of services that stopped ended years ago
+    (Atlanta 2013-2017)."""
+    import datetime as _dt
+    end = feed_service_end(feed_dir)
+    if not end:
+        return False, None
+    today = today or _dt.date.today()
+    try:
+        end_date = _dt.datetime.strptime(end, '%Y%m%d').date()
+    except ValueError:
+        return False, end
+    return (today - end_date).days > grace_days, end
+
+
+def drop_duplicate_feeds(feeds: List, feed_dirs: Dict[str, Path],
+                         min_share: float = DUPLICATE_FEED_TRIP_SHARE) -> Tuple[List, List]:
+    """Remove feeds whose trips are already in a larger feed.
+
+    The Mobility Database can list one service in two feeds. Both feeds then
+    go into the schedule and every bus runs twice. Two cases are found:
+
+    * the same trip ids (Denver RTD: ``google_transit.zip`` is inside
+      ``google_transit_flex.zip``): at least ``min_share`` of the
+      (trip_id, route_id, service_id) keys are in a larger kept feed;
+    * two versions of one feed with other ids (Seattle: King County Metro as
+      mdb-267 and mdb-1330, 31,454 and 31,484 trips): at least
+      DUPLICATE_FEED_SIGNATURE_SHARE of the trips per (route name, headsign)
+      are in a larger kept feed.
+
+    Feeds of different agencies share neither: route numbers such as "1" can
+    be the same, but not with the same headsigns.
+
+    Returns (kept feeds in the input order, [(dropped feed, kept feed id, share)]).
+    """
+    keys = {f.feed_id: _feed_trip_keys(feed_dirs[f.feed_id]) for f in feeds
+            if f.feed_id in feed_dirs}
+    sigs = {fid: _feed_trip_signature(feed_dirs[fid]) for fid in keys}
+    order = sorted(feeds, key=lambda f: -len(keys.get(f.feed_id, ())))
+    kept_ids, dropped = [], []
+    for f in order:
+        k = keys.get(f.feed_id, set())
+        dup = None
+        if k:
+            for kid in kept_ids:
+                id_share = len(k & keys[kid]) / len(k)
+                sig_share = _signature_share(sigs[f.feed_id], sigs[kid])
+                if id_share >= min_share or sig_share >= DUPLICATE_FEED_SIGNATURE_SHARE:
+                    dup = (kid, max(id_share, sig_share))
+                    break
+        if dup:
+            dropped.append((f, dup[0], dup[1]))
+        else:
+            kept_ids.append(f.feed_id)
+    kept = set(kept_ids)
+    return [f for f in feeds if f.feed_id in kept or f.feed_id not in keys], dropped
 
 
 def _copy_gtfs_table_clean(src, dst):
@@ -930,6 +1076,23 @@ class NetworkGenerator:
             logger.info(f"  Pre-filtered feeds by region bbox: {len(feeds)} of {len(all_feeds)} in DB")
         else:
             feeds = all_feeds
+
+        live = []
+        for f in feeds:
+            fdir = gtfs_cache_dir / f.feed_id
+            expired, end = feed_is_expired(fdir) if fdir.exists() else (False, None)
+            if expired:
+                logger.warning(f"  Skipping feed {f.feed_id} ({f.provider}): its timetable ended on {end}")
+            else:
+                live.append(f)
+        feeds = live
+
+        feeds, dropped = drop_duplicate_feeds(
+            feeds, {f.feed_id: gtfs_cache_dir / f.feed_id for f in feeds
+                    if (gtfs_cache_dir / f.feed_id).exists()})
+        for f, kept_id, share in dropped:
+            logger.warning(f"  Skipping feed {f.feed_id} ({f.provider}): {share:.0%} of its trips "
+                           f"are already in feed {kept_id}")
 
         # Collect allowed GTFS route_types from enabled modes
         allowed_route_types = self._get_enabled_route_types()

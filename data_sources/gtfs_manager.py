@@ -183,6 +183,23 @@ class GTFSManager:
 
     # ── Region Bounding Box ──────────────────────────────────────────────
 
+    @staticmethod
+    def _agency_key(provider: str) -> str:
+        """Agency name for matching feeds: lower case, no text in brackets,
+        no punctuation ("Regional Transportation District (RTD)" and
+        "Regional Transportation District" are one agency)."""
+        import re
+        p = re.sub(r'\([^)]*\)', ' ', str(provider or '').lower())
+        return ' '.join(re.sub(r'[^a-z0-9 ]', ' ', p).split())
+
+    @classmethod
+    def _agency_keys(cls, provider: str) -> set:
+        """Agency keys of a provider string that can list several agencies,
+        separated by commas or semicolons."""
+        import re
+        parts = re.split(r'[;,]', re.sub(r'\([^)]*\)', ' ', str(provider or '')))
+        return {k for k in (cls._agency_key(p) for p in parts) if k}
+
     def compute_region_bbox(self) -> BBox:
         """
         Compute bounding box for the configured counties using osmnx geocoding.
@@ -218,6 +235,18 @@ class GTFSManager:
                 self._region_states.add(str(state_obj.state_name).strip().lower())
                 county_full = county_obj.county_name_full or (county_obj.county_name + " County")
                 query = f"{county_full}, {state_obj.state_name}, USA"
+
+                # The Census county polygon first: geocoding by name can give
+                # a point ("Denver County, Colorado", 2026-12-01) and needs
+                # the public Nominatim service.
+                try:
+                    from utils.region_utils import load_county_polygons
+                    polys = load_county_polygons([geoid], self.config['data']['data_dir'])
+                    if polys:
+                        all_bounds.append(polys[0].bounds)
+                        continue
+                except Exception as e:  # noqa: BLE001 - geocoding is the fallback
+                    logger.warning(f"Census polygon of {geoid} not usable for the GTFS box: {e}")
 
                 try:
                     gdf = ox.geocode_to_gdf(query)
@@ -497,6 +526,35 @@ class GTFSManager:
             id_col, subdiv_col, munic_col, status_col, official_col,
             fallback_url_col,
         )
+
+        # Phase 1b: an agency whose only static feed is marked inactive or
+        # deprecated still runs service; the status is often just stale
+        # (Atlanta MARTA mdb-368, 2026-12-02: "inactive", while its link and
+        # the Mobility Database copy work, and the small active feeds of the
+        # region hid it). Add such feeds when the agency has no active feed in
+        # the region and the catalog does not redirect them to a newer feed.
+        # A copy of service in another feed is removed later
+        # (network_generator.drop_duplicate_feeds); a dead link is skipped.
+        if feeds and status_col and len(df_active) < len(df):
+            df_inactive = df[~df.index.isin(df_active.index)]
+            if 'redirect.id' in df_inactive.columns:
+                df_inactive = df_inactive[
+                    df_inactive['redirect.id'].fillna('').astype(str).str.strip() == '']
+            extra = self._extract_feeds_from_df(
+                df_inactive, region_bbox, bbox_cols, url_col, provider_col,
+                id_col, subdiv_col, munic_col, status_col, official_col,
+                fallback_url_col,
+            ) if len(df_inactive) else []
+            # A combined feed names several agencies ("Metro Transit, Community
+            # Transit, Pierce Transit, ..."; Seattle mdb-1080, deprecated, dates
+            # to 2027). If any of them has an active feed, the combined feed is
+            # an old copy of that service and is not used.
+            active_agencies = {k for f in feeds for k in self._agency_keys(f.provider)}
+            extra = [f for f in extra if not (self._agency_keys(f.provider) & active_agencies)]
+            for f in extra:
+                logger.warning(f"  Using {f.status} feed of an agency with no active feed: "
+                               f"{f.provider} ({f.feed_id})")
+            feeds = feeds + extra
 
         # Phase 2: If no local feeds found, retry including deprecated/inactive.
         # Prefer is_official=True feeds when any are present, since deprecated
