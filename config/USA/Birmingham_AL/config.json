@@ -75,7 +75,7 @@
           2,
           12
         ],
-        "access_buffer_meters": 1500
+        "access_buffer_meters": 1200
       },
       "survey_rate": "auto",
       "config_rate": 0.06,
@@ -281,10 +281,16 @@
       "qsim.storageCapacityFactor": 0.3,
       "qsim.stuckTime": 10.0,
       "_qsim.stuckTime_help": "Seconds the frontmost vehicle on a link may fail to move before it is pushed onto the next link. Gridlock escape valve: HIGHER = waits LONGER. 10.0 is MATSim's own default. Mersini & Ziemke (2026) instead give stuckTime = 30s / sample_share, which is 120.0 at this 25% sample; the basic template uses 30.0 (Berlin/Dresden, 100% sample). Currently set to the MATSim default for an A/B against the 120.0 arm (bham_stage1b_25pct_qsim_pt). Only qsim honours this; hermes ignores it.",
-      "linkStats.averageLinkStatsOverIterations": 5,
-      "scoring.waitingPt": -3.0,
+      "linkStats.averageLinkStatsOverIterations": 2,
+      "scoring.waitingPt": -1.0,
       "_estimator_scoring.waitingPt": "Cold start (no prior experiment). Seeding waitingPt=-3.0 util/hr for transit density 0.43% (near-zero transit (under 1%)).",
-      "_qsim.storageCapacityFactor_help": "Deliberately ABOVE flowCapacityFactor (1.2x, matching the basic template's own 0.1/0.12 ratio). Storage must be scaled superlinearly at reduced samples (Nagel & Floetteroed 2012): scaling it down linearly leaves short links holding too few vehicles to form a realistic queue, producing artificial gridlock. flowCapacityFactor must stay equal to scaling_factor because countsScaleFactor is derived as 1/flowCapacityFactor."
+      "_qsim.storageCapacityFactor_help": "Deliberately ABOVE flowCapacityFactor (1.2x, matching the basic template's own 0.1/0.12 ratio). Storage must be scaled superlinearly at reduced samples (Nagel & Floetteroed 2012): scaling it down linearly leaves short links holding too few vehicles to form a realistic queue, producing artificial gridlock. flowCapacityFactor must stay equal to scaling_factor because countsScaleFactor is derived as 1/flowCapacityFactor.",
+      "scoring.modeParams.pt.constant": 1.5,
+      "scoring.modeParams.walk.constant": -1.0,
+      "transitRouter.directWalkFactor": 1.5,
+      "transitRouter.extensionRadius": 200.0,
+      "transitRouter.maxBeelineWalkConnectionDistance": 300.0,
+      "transitRouter.searchRadius": 1200.0
     },
     "write_intermediate_output": false
   },

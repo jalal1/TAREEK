@@ -1,7 +1,8 @@
 {
   "region": {
     "counties": [
-      "06037"
+      "06037",
+      "06059"
     ]
   },
   "data": {
@@ -80,11 +81,11 @@
           11
         ],
         "_route_types_help": "GTFS route_type codes: 3=Bus, 11=Trolleybus. See GTFS spec for full list",
-        "access_buffer_meters": 1000,
+        "access_buffer_meters": 900,
         "_access_buffer_meters_help": "LA Metro bus network is less dense than Chicago but still extensive along major corridors; 900m reflects realistic walking catchment for LA's grid-arterial bus routes"
       },
       "survey_rate": "auto",
-      "config_rate": 0.12,
+      "config_rate": 0.03,
       "_config_rate_help": "LA bus share target. ACS shows ~4-5% bus commute in LA County; non-work trips are lower. Set to 0.09 pre-filtering; chain_consistency intersection will reduce to ~3-4% in output",
       "blend_weight": 0.5,
       "_blend_weight_help": "Lean heavily on config_rate since NHTS national bus share (~2%) is below LA's actual usage",
@@ -102,11 +103,11 @@
           12
         ],
         "_route_types_help": "GTFS route_type codes: 0=Tram/Light Rail, 1=Subway/Metro, 2=Commuter Rail, 12=Monorail",
-        "access_buffer_meters": 1500,
+        "access_buffer_meters": 1200,
         "_access_buffer_meters_help": "LA Metro Rail stations (Red/Purple/Blue/Expo/Gold/Green lines) and Metrolink stops are spaced 1-2km apart; 1500m captures realistic catchment"
       },
       "survey_rate": "auto",
-      "config_rate": 0.13,
+      "config_rate": 0.01,
       "_config_rate_help": "LA rail share target. Metro Rail carries ~40% of LA transit riders; set to 0.06 pre-filtering; chain_consistency will reduce to ~2-3% in output",
       "blend_weight": 0.5,
       "_blend_weight_help": "Lean heavily on config_rate since NHTS national rail share (~1%) is below LA's actual usage",
@@ -155,7 +156,7 @@
   "plan_generation": {
     "target_plans": "all",
     "scaling_factor": 0.1,
-    "work_scaling_multiplier": 1.15,
+    "work_scaling_multiplier": 1.5,
     "random_seed": 42,
     "skip_if_exists": true,
     "supported_chain_types": [
@@ -344,20 +345,20 @@
       "qsim.storageCapacityFactor": 0.1,
       "qsim.stuckTime": 10.0,
       "_qsim.stuckTime_help": "Seconds the frontmost vehicle on a link may fail to move before it is pushed onto the next link. Gridlock escape valve: HIGHER = waits LONGER. Mersini & Ziemke (2026): stuckTime = 30s / sample_share (30.0 at 100%). Only qsim honours this; hermes ignores it.",
-      "linkStats.averageLinkStatsOverIterations": 5,
-      "scoring.modeParams.pt.constant": 1,
+      "linkStats.averageLinkStatsOverIterations": 2,
+      "scoring.modeParams.pt.constant": 1.5,
       "_estimator_scoring.modeParams.pt.constant": "Cold start (no prior experiment). ACS transit share 10.70% (high-transit (10%-30%)). Seeding pt.constant=+0.5; subsequent runs with --experiment-dir will correct toward ACS using the clamped log-ratio update.",
       "scoring.waitingPt": -1,
       "_estimator_scoring.waitingPt": "Cold start (no prior experiment). Seeding waitingPt=-1.5 util/hr for transit density 10.70% (high-transit (10%-30%)).",
-      "scoring.modeParams.walk.constant": -3.0,
+      "scoring.modeParams.walk.constant": -1.0,
       "_estimator_scoring.modeParams.walk.constant": "Cold start (no prior experiment). ACS walk share 3.37%. Seeding walk.constant=-2.0; subsequent runs will correct toward ACS using the clamped log-ratio update.",
-      "transitRouter.searchRadius": 1500.0,
+      "transitRouter.searchRadius": 1200.0,
       "_estimator_transitRouter.searchRadius": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting searchRadius=1200.0.",
-      "transitRouter.extensionRadius": 300.0,
+      "transitRouter.extensionRadius": 200.0,
       "_estimator_transitRouter.extensionRadius": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting extensionRadius=250.0.",
-      "transitRouter.maxBeelineWalkConnectionDistance": 400.0,
+      "transitRouter.maxBeelineWalkConnectionDistance": 300.0,
       "_estimator_transitRouter.maxBeelineWalkConnectionDistance": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting maxBeelineWalkConnectionDistance=350.0.",
-      "transitRouter.directWalkFactor": 2,
+      "transitRouter.directWalkFactor": 1.5,
       "_estimator_transitRouter.directWalkFactor": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting directWalkFactor=1.8.",
       "hermes.endTime": "36:00:00"
     },
@@ -398,7 +399,7 @@
     }
   },
   "nonwork_purposes": {
-    "nonwork_trip_share": 1.15,
+    "nonwork_trip_share": 1.5,
     "_nonwork_trip_share_help": "Factor on the survey travel probability of non-commute days (all segments). 1.0 = use the surveys as they are.",
     "Shopping": {
       "enabled": true,

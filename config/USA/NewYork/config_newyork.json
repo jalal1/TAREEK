@@ -89,7 +89,7 @@
           11
         ],
         "_route_types_help": "GTFS route_type codes: 3=Bus, 11=Trolleybus. See GTFS spec for full list",
-        "access_buffer_meters": 1200,
+        "access_buffer_meters": 900,
         "_access_buffer_meters_help": "MTA bus network is extremely dense across the five boroughs and NJ Transit serves the NJ counties; 1200m reflects dense urban bus coverage"
       },
       "survey_rate": "auto",
@@ -111,7 +111,7 @@
           12
         ],
         "_route_types_help": "GTFS route_type codes: 0=Tram/Light Rail, 1=Subway/Metro, 2=Commuter Rail, 12=Monorail",
-        "access_buffer_meters": 1500,
+        "access_buffer_meters": 1200,
         "_access_buffer_meters_help": "MTA subway stations, PATH, Metro-North, and NJ Transit rail stations; 1500m captures realistic catchment for the extensive rail network"
       },
       "survey_rate": "auto",
@@ -135,7 +135,7 @@
       "share_adjustment": 0.0
     },
     "bike": {
-      "enabled": true,
+      "enabled": false,
       "matsim_mode": "bike",
       "availability": {
         "type": "distance",
@@ -353,20 +353,20 @@
       "qsim.storageCapacityFactor": 0.12,
       "qsim.stuckTime": 10.0,
       "_qsim.stuckTime_help": "Seconds the frontmost vehicle on a link may fail to move before it is pushed onto the next link. Gridlock escape valve: HIGHER = waits LONGER. Mersini & Ziemke (2026): stuckTime = 30s / sample_share (30.0 at 100%). Only qsim honours this; hermes ignores it.",
-      "linkStats.averageLinkStatsOverIterations": 5,
+      "linkStats.averageLinkStatsOverIterations": 2,
       "scoring.modeParams.pt.constant": 1.5,
       "_estimator_scoring.modeParams.pt.constant": "Cold start (no prior experiment). ACS transit share 36.01% (NYC-class (>30%)). Seeding pt.constant=+1.5; subsequent runs with --experiment-dir will correct toward ACS using the clamped log-ratio update.",
       "scoring.waitingPt": -1.0,
       "_estimator_scoring.waitingPt": "Cold start (no prior experiment). Seeding waitingPt=-1.0 util/hr for transit density 36.01% (NYC-class (>30%)).",
-      "scoring.modeParams.walk.constant": -1.5,
+      "scoring.modeParams.walk.constant": -1.0,
       "_estimator_scoring.modeParams.walk.constant": "Cold start (no prior experiment). ACS walk share 7.48%. Seeding walk.constant=-1.5; subsequent runs will correct toward ACS using the clamped log-ratio update.",
-      "transitRouter.searchRadius": 1500.0,
+      "transitRouter.searchRadius": 1200.0,
       "_estimator_transitRouter.searchRadius": "Cold start (no prior experiment). ACS transit share 36.01% (very-high transit (>=30%) — NYC-class). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting searchRadius=1500.0.",
-      "transitRouter.extensionRadius": 300.0,
+      "transitRouter.extensionRadius": 200.0,
       "_estimator_transitRouter.extensionRadius": "Cold start (no prior experiment). ACS transit share 36.01% (very-high transit (>=30%) — NYC-class). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting extensionRadius=300.0.",
-      "transitRouter.maxBeelineWalkConnectionDistance": 400.0,
+      "transitRouter.maxBeelineWalkConnectionDistance": 300.0,
       "_estimator_transitRouter.maxBeelineWalkConnectionDistance": "Cold start (no prior experiment). ACS transit share 36.01% (very-high transit (>=30%) — NYC-class). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting maxBeelineWalkConnectionDistance=400.0.",
-      "transitRouter.directWalkFactor": 2.0,
+      "transitRouter.directWalkFactor": 1.5,
       "_estimator_transitRouter.directWalkFactor": "Cold start (no prior experiment). ACS transit share 36.01% (very-high transit (>=30%) — NYC-class). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting directWalkFactor=2.0.",
       "hermes.endTime": "36:00:00"
     },

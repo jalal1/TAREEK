@@ -82,7 +82,7 @@
           11
         ],
         "_route_types_help": "GTFS route_type codes: 3=Bus, 11=Trolleybus. See GTFS spec for full list",
-        "access_buffer_meters": 1000,
+        "access_buffer_meters": 900,
         "_access_buffer_meters_help": "CTA bus network is dense in Cook County; 1000m reflects realistic walking catchment for Chicago's grid street pattern"
       },
       "survey_rate": "auto",
@@ -102,7 +102,7 @@
           12
         ],
         "_route_types_help": "GTFS route_type codes: 0=Tram/Light Rail, 1=Subway/Metro, 2=Commuter Rail, 12=Monorail",
-        "access_buffer_meters": 1500,
+        "access_buffer_meters": 1200,
         "_access_buffer_meters_help": "CTA L stations and Metra stops are spaced farther apart; 1500m reflects realistic catchment for rail in Chicago"
       },
       "survey_rate": "auto",
@@ -153,7 +153,7 @@
   "plan_generation": {
     "target_plans": "all",
     "scaling_factor": 0.12,
-    "work_scaling_multiplier": 1.15,
+    "work_scaling_multiplier": 1.5,
     "random_seed": 42,
     "skip_if_exists": false,
     "supported_chain_types": [
@@ -267,7 +267,7 @@
     "over_budget": "resample"
   },
   "poi_assignment": {
-    "initial_radius_m": 4000,
+    "initial_radius_m": 2000,
     "radius_increment_m": 1000,
     "max_poi_retries": 10
   },
@@ -283,8 +283,7 @@
     "min_length": 3,
     "_min_length_help": "Minimum activities per chain. 3 = smallest valid chain (Home-X-Home). Raise to force longer chains.",
     "max_work_activities": 2,
-    "_max_work_activities_help": "Maximum Work activities allowed per work chain. 1 = simple commute only, 2 = allows split-shift or lunch-at-home patterns.",
-    "early_stop_exponent": 2.0
+    "_max_work_activities_help": "Maximum Work activities allowed per work chain. 1 = simple commute only, 2 = allows split-shift or lunch-at-home patterns."
   },
   "logging": {
     "level": "DEBUG",
@@ -343,18 +342,18 @@
       "qsim.storageCapacityFactor": 0.144,
       "qsim.stuckTime": 10.0,
       "_qsim.stuckTime_help": "Seconds the frontmost vehicle on a link may fail to move before it is pushed onto the next link. Gridlock escape valve: HIGHER = waits LONGER. Mersini & Ziemke (2026): stuckTime = 30s / sample_share (30.0 at 100%). Only qsim honours this; hermes ignores it.",
-      "linkStats.averageLinkStatsOverIterations": 5,
-      "scoring.modeParams.pt.constant": 1,
+      "linkStats.averageLinkStatsOverIterations": 2,
+      "scoring.modeParams.pt.constant": 1.5,
       "_estimator_scoring.modeParams.pt.constant": "Cold start (no prior experiment). ACS transit share 10.70% (high-transit (10%-30%)). Seeding pt.constant=+0.5; subsequent runs with --experiment-dir will correct toward ACS using the clamped log-ratio update.",
-      "scoring.waitingPt": -3.0,
+      "scoring.waitingPt": -1.0,
       "scoring.modeParams.walk.constant": -1.0,
-      "transitRouter.searchRadius": 1500.0,
+      "transitRouter.searchRadius": 1200.0,
       "_estimator_transitRouter.searchRadius": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting searchRadius=1200.0.",
-      "transitRouter.extensionRadius": 300.0,
+      "transitRouter.extensionRadius": 200.0,
       "_estimator_transitRouter.extensionRadius": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting extensionRadius=250.0.",
-      "transitRouter.maxBeelineWalkConnectionDistance": 400.0,
+      "transitRouter.maxBeelineWalkConnectionDistance": 300.0,
       "_estimator_transitRouter.maxBeelineWalkConnectionDistance": "Cold start (no prior experiment). ACS transit share 10.70% (high transit (10%-30%)). Seeding transit-router params from tier table; subsequent runs with --experiment-dir adjust by one tier when realised PT share is outside [70%, 130%] of the ACS target. Setting maxBeelineWalkConnectionDistance=350.0.",
-      "transitRouter.directWalkFactor": 1.3,
+      "transitRouter.directWalkFactor": 1.5,
       "hermes.endTime": "36:00:00"
     },
     "write_intermediate_output": false,
@@ -395,7 +394,7 @@
     }
   },
   "nonwork_purposes": {
-    "nonwork_trip_share": 1.15,
+    "nonwork_trip_share": 1.5,
     "_nonwork_trip_share_help": "Factor on the survey travel probability of non-commute days (all segments). 1.0 = use the surveys as they are.",
     "Shopping": {
       "enabled": true,
