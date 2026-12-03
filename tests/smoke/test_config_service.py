@@ -72,8 +72,8 @@ def test_deep_merge_replaces_arrays_and_copies_inputs():
 
 def test_edit_keeps_hidden_engine_options_and_paths():
     service = ConfigService(ROOT)
-    original = service.load_example('chicago-20261003').config
-    result = service.assemble({'example_id': 'chicago-20261003', 'overrides': {
+    original = service.load_example('chicago-20261203').config
+    result = service.assemble({'example_id': 'chicago-20261203', 'overrides': {
         'freight': {'demand_scale': 0.25},
         'matsim': {'configurable_params': {'lastIteration': 2}},
     }})
@@ -137,7 +137,7 @@ def test_structural_checks_do_not_require_execution_host(tmp_path):
 
 @pytest.mark.parametrize('payload', [[], {'overrides': []}, {'region': None},
     {'config': []}, {'example_id': '../config'},
-    {'example_id': 'chicago-20261003', 'config': {}}])
+    {'example_id': 'chicago-20261203', 'config': {}}])
 def test_invalid_requests(payload):
     with pytest.raises(ConfigurationError):
         ConfigService(ROOT).assemble(payload)
@@ -156,12 +156,12 @@ def test_backend_export_and_diagnostic_contract():
 
     class Request:
         async def json(self):
-            return {'example_id': 'birmingham-localsurvey-20261001'}
+            return {'example_id': 'birmingham-20261201'}
 
     response = asyncio.run(export_config(Request()))
     config = json.loads(response.body)
     assert config['freight']['enabled'] is True
-    assert config['data']['surveys'][1]['roles'] == {'person_days': 1}
+    assert config['data']['surveys'][0]['type'] == 'nhts'
     assert json.loads(response.headers['x-config-issues'])
     diagnostic = asyncio.run(prepare_config(Request()))
     assert diagnostic['config'] == config

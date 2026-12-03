@@ -26,7 +26,7 @@ def export(payload):
 
 
 def la_preset():
-    return asyncio.run(main.get_config_preset('losangeles-20261006'))['config']
+    return asyncio.run(main.get_config_preset('losangeles-20261202'))['config']
 
 
 @pytest.mark.parametrize('preset_id', PRESETS)
@@ -65,7 +65,7 @@ def test_la_load_and_export_is_lossless(monkeypatch):
     assert params == original['matsim']['configurable_params']
     assert params['controller.mobsim'] == 'hermes'
     assert 'transitRouter.searchRadius' in params
-    assert exported['matsim']['heap_size_gb'] == 200
+    assert exported['matsim']['heap_size_gb'] == 40
 
 
 def test_one_edit_changes_only_that_value():

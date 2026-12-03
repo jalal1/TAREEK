@@ -293,15 +293,23 @@ the browser. You do not have to download anything.
 
 | Region | Report |
 |---|---|
-| Twin Cities, MN-WI (15 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/twincities-20260928/report.html), [TBI 2023 local survey](https://jalal1.github.io/TAREEK-Examples/twincities-tbi-20260930/report.html) |
-| Birmingham, AL (2 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/birmingham-20260928/report.html), [local survey (451 people)](https://jalal1.github.io/TAREEK-Examples/birmingham-localsurvey-20261001/report.html) |
-| Madison, WI (1 county) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/madison-20260928/report.html) |
-| Chicago, IL (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/chicago-20261003/report.html) |
-| New York, NY-NJ (10 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/newyork-20261006/report.html) |
-| Los Angeles, CA (2 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/losangeles-20261006/report.html) |
+| Twin Cities, MN-WI (15 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/twincities-20261130/report.html) |
+| Birmingham, AL (2 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/birmingham-20261201/report.html) |
+| Madison, WI (1 county) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/madison-20261201/report.html) |
+| Chicago, IL (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/chicago-20261203/report.html) |
+| New York, NY-NJ (10 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/newyork-20261201/report.html) |
+| Los Angeles, CA (2 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/losangeles-20261202/report.html) |
+| Washington, DC-MD-VA (6 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/washingtondc-20261202/report.html) |
+| Atlanta, GA (4 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/atlanta-20261202/report.html) |
+| Seattle, WA (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/seattle-20261202/report.html) |
+| Portland, OR (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/portland-20261201/report.html) |
+| Denver, CO (5 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/denver-20261201/report.html) |
+| Phoenix, AZ (1 county) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/phoenix-20261203/report.html) |
+| Houston, TX (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/houston-20261202/report.html) |
 
-The two local-survey runs use a regional household travel survey in place of the national
-NHTS survey. Custom surveys are in [`data/surveys/`](data/surveys/).
+All runs start from the same parameter set. Some regions then get their own demand knobs
+(Houston 1.45; Los Angeles, Chicago and Phoenix 1.50); each example page shows its values. Custom local
+surveys are in [`data/surveys/`](data/surveys/).
 
 The files of each run (config, logs, evaluation data) are in the
 [TAREEK-Examples repository](https://github.com/jalal1/TAREEK-Examples). The
@@ -316,8 +324,9 @@ for the presets of the web app. To add your own region, see
 ### What a TAREEK run gives you
 
 Each run makes a full evaluation report. The figures below come from the
-[Birmingham, AL example](https://jalal1.github.io/TAREEK-Examples/birmingham-20260928/report.html) (2 counties, 25% population
-sample, 10 MATSim iterations).
+[Madison, WI example](https://jalal1.github.io/TAREEK-Examples/madison-20261201/report.html) (Dane County, 25% population
+sample, 10 MATSim iterations). In this run, the simulated daily total is 1.00 times the
+observed total, and the correlation of the station-hour volumes is 0.96.
 
 **Simulated vs. observed traffic at 8 AM.** Each point is one direction at one count
 station. The x-axis is the observed volume and the y-axis is the simulated volume
@@ -325,7 +334,7 @@ station. The x-axis is the observed volume and the y-axis is the simulated volum
 show 0.5× and 2× the observed volume. Most stations are between the dashed lines.
 
 <p align="center">
-  <img src="docs/images/bham_counts_loglog_8am.jpg" width="520" alt="Simulated vs. observed volumes at 8 AM, Birmingham" />
+  <img src="docs/images/madison_counts_loglog_8am.jpg" width="520" alt="Simulated vs. observed volumes at 8 AM, Madison" />
 </p>
 
 **Error at each hour of the day.** Each box shows the signed relative error of all count
@@ -333,25 +342,26 @@ stations for one hour. Above zero, the model has too much traffic. Below zero, i
 little. The red line is the median and the black dot is the mean. You can see in which
 hours the model is good and in which hours it needs more work.
 
-![Signed relative error by hour, Birmingham](docs/images/hourly_relative_error_box.png)
+![Signed relative error by hour, Madison](docs/images/madison_hourly_error_box.png)
 
 **Departures and arrivals per hour, by activity.** Bars above zero show the trips that
 leave each activity. Bars below zero show the trips that arrive at each activity. You can
 see the morning trips from home to work and school, and the afternoon trips back home.
 
-![Departures and arrivals per hour, Birmingham](docs/images/dep_arr_by_activity_sim.png)
+![Departures and arrivals per hour, Madison](docs/images/madison_dep_arr_by_activity.png)
 
 **Count station error at 8 AM.** Each bar is one direction at one count station. Green
-is an error of 15% or less, yellow is 15-30%, and red is more than 30%. Use this map to
-find where the model is good and where it needs more work.
+is a GEH of less than 5 (a good fit). Blue shows too little traffic and red shows too
+much traffic; the darker color is a GEH of more than 10. Use this map to find where the
+model is good and where it needs more work.
 
-![Count station error at 8 AM, Birmingham](docs/images/bham_count_error_8am.jpg)
+![Count station error at 8 AM, Madison](docs/images/madison_count_error_8am.jpg)
 
 **Report for each count station.** For each station, TAREEK shows the location of the
 matched road link, the observed and simulated volume for all 24 hours, and the hourly
 GEH value with summary statistics (MAE, RMSE, correlation).
 
-![Example count station report](docs/images/station_report.png)
+![Example count station report, Madison](docs/images/madison_station_report.png)
 
 ### How the travel demand is made
 

@@ -88,7 +88,7 @@ def test_unknown_and_unsafe_ids(preset_id):
 
 
 def test_credentials_are_redacted_in_both_endpoints(tmp_path, monkeypatch):
-    preset_id = 'madison-20260928'
+    preset_id = 'madison-20261201'
     original = main.config_service.load_example(preset_id).config
     config = deepcopy(original)
     config['data']['census_api_key'] = 'SENSITIVE_CENSUS'
@@ -118,12 +118,12 @@ def test_credentials_are_redacted_in_both_endpoints(tmp_path, monkeypatch):
 
 
 def test_broken_registered_source_does_not_expose_local_path(tmp_path, monkeypatch):
-    folder = tmp_path / 'examples' / 'madison-20260928'
+    folder = tmp_path / 'examples' / 'madison-20261201'
     folder.mkdir(parents=True)
     (folder / 'config_used.json').write_text('{not json')
     (folder / 'config.xml').write_text('<config/>')
     monkeypatch.setattr(main, 'config_service', ConfigService(tmp_path))
-    status, response = get('/api/config/presets/madison-20260928')
+    status, response = get('/api/config/presets/madison-20261201')
     assert status == 500
     assert str(tmp_path) not in json.dumps(response)
 
@@ -139,7 +139,7 @@ def test_redaction_keeps_help_text_and_placeholders():
 
 
 def test_one_broken_preset_does_not_hide_the_others(tmp_path, monkeypatch):
-    config = main.config_service.load_example('madison-20260928').config
+    config = main.config_service.load_example('madison-20261201').config
     for i, registered in enumerate(PRESETS):
         folder = tmp_path / 'examples' / registered
         folder.mkdir(parents=True)
@@ -153,7 +153,7 @@ def test_one_broken_preset_does_not_hide_the_others(tmp_path, monkeypatch):
 
 def test_presets_are_found_automatically(tmp_path):
     """Only folders with both config_used.json and config.xml become presets."""
-    config = main.config_service.load_example('madison-20260928').config
+    config = main.config_service.load_example('madison-20261201').config
     for name, files in {'alpha-20260101': ('config_used.json', 'config.xml'),
                         'beta-20260202': ('config_used.json',),
                         'gamma-20260303': ('config.xml',)}.items():
@@ -172,7 +172,7 @@ def test_presets_are_found_automatically(tmp_path):
 
 
 def test_pin_location_from_counties(tmp_path):
-    config = main.config_service.load_example('madison-20260928').config
+    config = main.config_service.load_example('madison-20261201').config
     folder = tmp_path / 'examples' / 'alpha-20260101'
     folder.mkdir(parents=True)
     (folder / 'config_used.json').write_text(json.dumps(config))
