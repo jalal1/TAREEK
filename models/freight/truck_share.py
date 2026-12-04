@@ -7,23 +7,22 @@ interstate truck share is 16.34% in Alabama, 5.84% in Minnesota and 9.23% in New
 York. **A factor of three between regions**, so one global default would be
 wrong nearly everywhere.
 
-Resolution order, degrading gracefully — no layer may ever fail a run:
+Resolution order:
 
-  ``config_pinned`` -> ``hpms_cache`` -> ``hpms_live`` -> ``national_table``
+  ``config_pinned`` -> ``hpms_store`` -> ``national_table``
 
-The order is deliberate. The vendored national table (layer 4) is written first
-and is always present, so a region with no network access still gets a
-defensible number. Every other layer is an improvement on it, and each records
-which one actually supplied the value, because a figure derived from a 1997
-national average must never be mistaken for a measured one.
+``hpms_store`` is the local HPMS state file (``hpms_store``, since 2026-12-03;
+before that a live query and a 90-day cache). A missing state file with a
+failing service stops the run (``HPMSStoreError``); a road class with no
+traffic in HPMS, or ``freight.hpms.enabled: false``, gives the vendored
+national table. Each result records which layer supplied it, because a figure
+derived from a 1997 national average must never be mistaken for a measured one.
 
 See docs/freight/design.md §3.
 """
 
 from __future__ import annotations
 
-import json
-import time
 import zipfile
 from collections import Counter
 from dataclasses import dataclass, field
@@ -38,13 +37,15 @@ logger = setup_logger(__name__)
 # Where a resolved truck share came from. Recorded in freight_summary.json so a
 # national-average result is never mistaken for a measured one.
 SOURCE_CONFIG_PINNED = 'config_pinned'
+SOURCE_HPMS_STORE = 'hpms_store'
+#: Labels of runs before 2026-12-03 (live service and its cache); not made now.
 SOURCE_HPMS_CACHE = 'hpms_cache'
 SOURCE_HPMS_LIVE = 'hpms_live'
 SOURCE_NATIONAL_TABLE = 'national_table'
 
 
 # ---------------------------------------------------------------------------
-# Layer 4: the vendored national table
+# Layer 3: the vendored national table
 # ---------------------------------------------------------------------------
 
 # FHWA/LTPP, Hallenbeck et al., "Vehicle Volume Distributions by
@@ -267,226 +268,86 @@ def dominant_functional_class(
 
 
 # ---------------------------------------------------------------------------
-# Layers 2-3: HPMS cache and live query
+# Layer 2: the HPMS state file (local store)
 # ---------------------------------------------------------------------------
 
 class HPMSClient:
-    """Queries FHWA's Highway Performance Monitoring System for truck AADT.
+    """Truck share of one road class from the HPMS state file (local store).
 
-    HPMS publishes, for every Federal-Aid highway segment in the United States,
-    ``AADT``, ``AADT_SINGLE_UNIT`` and ``AADT_COMBINATION`` alongside
-    ``F_SYSTEM`` and ``URBAN_CODE``. That makes it the one source that gives a
-    *region-specific, current* truck share anywhere in the country — including
-    where classification counts do not exist, which is most of Alabama.
+    HPMS gives, for every Federal-Aid highway segment, ``AADT``,
+    ``AADT_SINGLE_UNIT`` and ``AADT_COMBINATION`` with ``F_SYSTEM`` and
+    ``URBAN_CODE``. That makes it the one source that gives a region-specific
+    truck share anywhere in the country.
 
-    Every method here is failure-tolerant by contract: a query that cannot be
-    served logs and returns None, so the caller falls through to the national
-    table. The precedent is ``run_experiment.py``'s demand cache, which wraps
-    itself in ``except Exception`` with the comment "caching must never fail a
-    run". Same principle: a third-party service being down is not a reason for
-    a simulation to stop.
+    Since 2026-12-03 the statistic is computed from the local state file
+    (``hpms_store``) with the same filter and sums as the old ``outStatistics``
+    query; the service only fills a missing file. A missing file with a failing
+    service raises ``HPMSStoreError`` (the run stops); a class with no traffic
+    gives None, and the caller uses the national table.
     """
-
-    #: Since 2026-11-30 the service is the FHWA state service of the HPMS data
-    #: year (``hpms_match.hpms_service_urls``). The ArcGIS-hosted
-    #: ``hpms_v2_view`` used before holds data year 2020 only and is refused.
 
     def __init__(
         self,
         service_url: Optional[str] = None,
         cache_dir: Optional[Path] = None,
-        cache_days: int = 90,
         timeout_seconds: float = 30.0,
         enabled: bool = True,
     ):
         """
         Args:
-            service_url: the feature service to query. Config, not a constant,
-                because the service is *replaceable*: the same data exists as a
-                downloadable national geodatabase if the hosted layer goes away.
-            cache_dir: where successful responses are stored.
-            cache_days: how long a cached response stays valid. Regional truck
-                percentages move on an annual data cycle, so 90 days costs
-                nothing in accuracy.
-            timeout_seconds: per-request timeout.
-            enabled: false forces the offline path.
+            service_url: the FHWA state service; it names the state file.
+            cache_dir: the store folder (default ``data/hpms``).
+            enabled: false forces the national table.
         """
         from models.freight.hpms_match import check_service_url
+        from models.freight.hpms_store import DEFAULT_STORE_DIR, parse_service_url
         if not service_url:
             raise ValueError("HPMSClient needs a service_url (hpms_match.hpms_service_urls)")
         check_service_url(service_url)
+        parse_service_url(service_url)
         self.service_url = service_url
-        self.cache_dir = Path(cache_dir) if cache_dir else None
-        self.cache_days = int(cache_days)
+        self.cache_dir = Path(cache_dir) if cache_dir else Path(DEFAULT_STORE_DIR)
         self.timeout_seconds = float(timeout_seconds)
         self.enabled = bool(enabled)
 
-    # -- cache ---------------------------------------------------------------
-
-    def _cache_path(self, state_fips: str, f_system: int, is_rural: bool) -> Optional[Path]:
-        if self.cache_dir is None:
-            return None
-        import hashlib
-        suffix = 'R' if is_rural else 'U'
-        key = hashlib.sha1(self.service_url.encode('utf-8')).hexdigest()[:10]
-        return self.cache_dir / f"hpms_{key}_{state_fips}_{f_system}{suffix}.json"
-
-    def read_cache(self, state_fips: str, f_system: int,
-                   is_rural: bool) -> Optional[TruckShare]:
-        """Return a cached share when one is present and still fresh."""
-        path = self._cache_path(state_fips, f_system, is_rural)
-        if path is None or not path.exists():
-            return None
-
-        try:
-            payload = json.loads(path.read_text(encoding='utf-8'))
-            age_days = (time.time() - float(payload['fetched_at'])) / 86400.0
-            if age_days > self.cache_days:
-                logger.info(
-                    f"HPMS cache for {state_fips} f_system={f_system} is "
-                    f"{age_days:.0f} days old (limit {self.cache_days}); refetching"
-                )
-                return None
-            return TruckShare(
-                single_unit=float(payload['single_unit']),
-                combination=float(payload['combination']),
-                source=SOURCE_HPMS_CACHE,
-                f_system=f_system,
-                is_rural=is_rural,
-                detail={**payload.get('detail', {}),
-                        'cache_age_days': round(age_days, 1)},
-            )
-        except Exception as exc:  # noqa: BLE001 - a bad cache entry is not fatal
-            logger.warning(f"Ignoring unreadable HPMS cache entry {path}: {exc}")
-            return None
-
-    def write_cache(self, state_fips: str, share: TruckShare) -> None:
-        """Store a successful query. Never raises."""
-        path = self._cache_path(state_fips, share.f_system, bool(share.is_rural))
-        if path is None:
-            return
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps({
-                'state_fips': state_fips,
-                'f_system': share.f_system,
-                'is_rural': share.is_rural,
-                'single_unit': share.single_unit,
-                'combination': share.combination,
-                'fetched_at': time.time(),
-                'detail': share.detail,
-            }, indent=2), encoding='utf-8')
-            logger.debug(f"Cached HPMS truck share to {path}")
-        except Exception as exc:  # noqa: BLE001 - caching must never fail a run
-            logger.warning(f"Could not cache HPMS response (run unaffected): {exc}")
-
-    # -- live query ----------------------------------------------------------
-
-    def query_live(self, state_fips: str, f_system: int,
-                   is_rural: bool) -> Optional[TruckShare]:
-        """Ask HPMS for the truck share of one functional class in one state.
-
-        Returns None on any failure — unreachable service, bad response, no
-        matching segments. Never raises: the caller has a working fallback and
-        a live service must not be able to stop a run.
-        """
+    def query_store(self, state_fips: str, f_system: int,
+                    is_rural: bool) -> Optional[TruckShare]:
+        """The truck share of one functional class in one state, or None when
+        the class has no traffic (or the client is disabled)."""
         if not self.enabled:
             return None
-
-        from models.freight.hpms_match import service_field
-        fld = lambda n: service_field(self.service_url, n)  # noqa: E731
-        # URBAN_CODE 99999 means rural; anything else is an urban area code.
-        urban_clause = (f"{fld('URBAN_CODE')} = 99999" if is_rural
-                        else f"{fld('URBAN_CODE')} <> 99999")
-        where = (f"{fld('State_Code')} = {int(state_fips)} AND {fld('F_SYSTEM')} = {int(f_system)} "
-                 f"AND {urban_clause} AND {fld('AADT')} > 0")
-
-        params = {
-            'where': where,
-            'outFields': ','.join(fld(n) for n in ('AADT', 'AADT_SINGLE_UNIT', 'AADT_COMBINATION')),
-            'outStatistics': json.dumps([
-                {'statisticType': 'sum', 'onStatisticField': fld('AADT'),
-                 'outStatisticFieldName': 'total_aadt'},
-                {'statisticType': 'sum', 'onStatisticField': fld('AADT_SINGLE_UNIT'),
-                 'outStatisticFieldName': 'total_su'},
-                {'statisticType': 'sum', 'onStatisticField': fld('AADT_COMBINATION'),
-                 'outStatisticFieldName': 'total_cu'},
-                {'statisticType': 'count', 'onStatisticField': fld('AADT'),
-                 'outStatisticFieldName': 'n_segments'},
-            ]),
-            'f': 'json',
-        }
-
-        payload = self._request(f"{self.service_url}/query", params)
-        if payload is None:
-            return None
-
-        try:
-            attributes = payload['features'][0]['attributes']
-            total = float(attributes['total_aadt'] or 0.0)
-            single_unit = float(attributes['total_su'] or 0.0)
-            combination = float(attributes['total_cu'] or 0.0)
-            n_segments = int(attributes.get('n_segments') or 0)
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
-            logger.warning(f"HPMS response not in the expected shape: {exc}")
-            return None
-
+        from models.freight.hpms_store import load_url
+        store = load_url(self.service_url, self.cache_dir)
+        st = store.class_statistics(state_fips, f_system, is_rural)
+        total, single_unit, combination = st['total_aadt'], st['total_su'], st['total_cu']
+        n_segments = st['n_segments']
         if total <= 0:
             logger.warning(
-                f"HPMS returned no traffic for state={state_fips} "
-                f"f_system={f_system} rural={is_rural}"
-            )
+                f"HPMS has no traffic for state={state_fips} "
+                f"f_system={f_system} rural={is_rural}")
             return None
-
         share = TruckShare(
             single_unit=single_unit / total,
             combination=combination / total,
-            source=SOURCE_HPMS_LIVE,
+            source=SOURCE_HPMS_STORE,
             f_system=f_system,
             is_rural=is_rural,
             detail={
-                'method': 'hpms_feature_service',
+                'method': 'hpms_store',
                 'service_url': self.service_url,
+                'store_file': str(store.path),
+                'fetched_at': store.meta.get('fetched_at'),
                 'n_segments': n_segments,
                 'total_aadt': round(total, 1),
-                'where': where,
+                'where': (f"state={int(state_fips)} AND f_system={int(f_system)} AND "
+                          f"urban {'= 99999' if is_rural else '<> 99999'} AND aadt > 0"),
             },
         )
         logger.info(
-            f"HPMS live: state={state_fips} f_system={f_system}"
+            f"HPMS store: state={state_fips} f_system={f_system}"
             f"{'R' if is_rural else 'U'} -> {share.total * 100:.2f}% trucks "
-            f"({n_segments:,} segments)"
-        )
+            f"({n_segments:,} segments)")
         return share
-
-    def _request(self, url: str, params: Dict) -> Optional[Dict]:
-        """One HTTP GET with a single retry. Returns parsed JSON or None."""
-        import urllib.error
-        import urllib.parse
-        import urllib.request
-
-        query = urllib.parse.urlencode(params)
-        full_url = f"{url}?{query}"
-
-        for attempt in (1, 2):
-            try:
-                with urllib.request.urlopen(full_url,
-                                            timeout=self.timeout_seconds) as response:
-                    payload = json.loads(response.read().decode('utf-8'))
-                # ArcGIS reports errors in a 200 body rather than an HTTP status.
-                if 'error' in payload:
-                    logger.warning(f"HPMS service error: {payload['error']}")
-                    return None
-                return payload
-            except Exception as exc:  # noqa: BLE001 - never fail a run
-                if attempt == 1:
-                    logger.debug(f"HPMS request failed, retrying once: {exc}")
-                    continue
-                logger.warning(
-                    f"HPMS unreachable after retry ({exc}); falling back to the "
-                    f"national table. The run is unaffected."
-                )
-        return None
 
 
 # ---------------------------------------------------------------------------
@@ -500,11 +361,12 @@ def resolve_truck_share(
     state_abbr: Optional[str] = None,
     station_zip: Optional[Path] = None,
 ) -> TruckShare:
-    """Resolve a region's truck share through the four-layer fallback.
+    """Resolve a region's truck share: config, HPMS state file, national table.
 
-    This function is total: it always returns a usable TruckShare, whatever the
-    state of the network or the data directory. Which layer supplied the value
-    is recorded on the result, and belongs in ``freight_summary.json``.
+    It returns a usable TruckShare, or raises ``HPMSStoreError`` when the HPMS
+    state file is missing and the service fails (the run stops). Which layer
+    supplied the value is recorded on the result, and belongs in
+    ``freight_summary.json``.
 
     Args:
         config: the whole config dict; reads the ``freight`` section.
@@ -553,33 +415,25 @@ def resolve_truck_share(
     from models.freight.hpms_match import hpms_service_urls
     urls = hpms_service_urls(config, [state_fips])
     if not urls:
-        # No state service for this FIPS code: the national table (layer 4).
+        # No state service for this FIPS code: the national table (layer 3).
         fallback = national_truck_share(f_system, is_rural)
         fallback.detail['functional_class'] = class_detail
         return fallback
     client = HPMSClient(
         service_url=urls[0],
         cache_dir=_hpms_cache_dir(config),
-        cache_days=hpms_config.get('cache_days', 90),
         timeout_seconds=hpms_config.get('timeout_seconds', 30),
         enabled=hpms_config.get('enabled', True),
     )
 
-    # Layer 2: the on-disk cache.
-    cached = client.read_cache(state_fips, f_system, is_rural)
-    if cached is not None:
-        cached.detail.setdefault('functional_class', class_detail)
-        logger.info(f"Truck share from HPMS cache: {cached.total * 100:.2f}%")
-        return cached
+    # Layer 2: the HPMS state file (local store). A missing file with a failing
+    # service raises HPMSStoreError and stops the run (no silent fallback).
+    measured = client.query_store(state_fips, f_system, is_rural)
+    if measured is not None:
+        measured.detail.setdefault('functional_class', class_detail)
+        return measured
 
-    # Layer 3: a live query, attempted only on a cache miss.
-    live = client.query_live(state_fips, f_system, is_rural)
-    if live is not None:
-        live.detail.setdefault('functional_class', class_detail)
-        client.write_cache(state_fips, live)
-        return live
-
-    # Layer 4: the vendored table. Cannot fail.
+    # Layer 3: the vendored table. Cannot fail.
     fallback = national_truck_share(f_system, is_rural)
     fallback.detail['functional_class'] = class_detail
     logger.info(
@@ -590,16 +444,7 @@ def resolve_truck_share(
     return fallback
 
 
-def _hpms_cache_dir(config: Dict) -> Optional[Path]:
-    """Resolve the HPMS cache directory against the configured data dir."""
-    hpms_config = config.get('freight', {}).get('hpms', {})
-    cache_dir = hpms_config.get('cache_dir', 'data/hpms')
-    path = Path(cache_dir)
-    if path.is_absolute():
-        return path
-    data_dir = config.get('data', {}).get('data_dir')
-    if data_dir:
-        # 'data/hpms' under a configured data_dir that already ends in 'data'
-        # would nest badly; take the leaf name in that case.
-        return Path(data_dir) / path.name
-    return path
+def _hpms_cache_dir(config: Dict) -> Path:
+    """The HPMS store folder (``freight.hpms.cache_dir``, default ``data/hpms``)."""
+    from models.freight.hpms_store import store_dir
+    return store_dir(config)

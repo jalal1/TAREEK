@@ -5,6 +5,8 @@ Measured on 2026-11-29 (``private_docs/done.md`` item 53):
 
 * Since 2026-11-30 the rows come from the FHWA state service of the data
   year (``hpms_match.hpms_service_urls``); the old 2020 view is refused.
+  Since 2026-12-03 they are read from the local state file of that service
+  (``hpms_store``); the service only fills a missing file.
   The numbers below were measured on that 2020 view.
 * The HPMS view ``hpms_v2_view`` repeats each milepoint range of a Route_ID
   once per data item (Dane County and all 15 Twin Cities counties: the raw sum
@@ -27,9 +29,6 @@ the state services; it does nothing where a range is given once.
 
 from __future__ import annotations
 
-import gzip
-import json
-import time
 from typing import Dict, List, Optional, Sequence
 
 import numpy as np
@@ -45,60 +44,16 @@ ROW_FIELDS = ('OBJECTID', 'Route_ID', 'Begin_Point', 'End_Point', 'F_SYSTEM',
 
 
 def fetch_county_rows(client, state_fips: str, county_fips: str,
-                      max_pages: int = 400, service_url: Optional[str] = None) -> Optional[List[Dict]]:
-    """HPMS attribute rows (no geometry) of one county, or None on failure.
+                      service_url: Optional[str] = None) -> List[Dict]:
+    """HPMS attribute rows (no geometry) of one county, from the local store.
 
-    ``client`` is a ``HPMSGeometryClient`` (its cache directory, cache age and
-    HTTP request with retry are reused). ``service_url``: the service of the
-    county's state (default: the client's first service). The rows have the
-    package's field names (``hpms_match.normalise_properties``).
+    ``client`` is a ``HPMSGeometryClient`` (its store folder). ``service_url``:
+    the service of the county's state (default: the client's first service).
+    The rows have the package's field names. The same rows as the old service
+    query ``state_id = S AND county_id = C`` (all rows, also AADT 0). Raises
+    ``HPMSStoreError`` when the state file is missing and cannot be filled.
     """
-    import models.freight.hpms_match as hm
-
-    url = service_url or client.service_url
-    hm.check_service_url(url)
-    fld = lambda n: hm.service_field(url, n)  # noqa: E731
-    cache = None
-    if client.cache_dir is not None:
-        cache = client.cache_dir / (f"hpms_rows_{client.service_key(url)}_"
-                                    f"{int(state_fips):02d}_{int(county_fips):03d}.json.gz")
-        if cache.exists():
-            try:
-                payload = json.loads(gzip.decompress(cache.read_bytes()).decode('utf-8'))
-                age = (time.time() - float(payload['fetched_at'])) / 86400.0
-                if age <= client.cache_days:
-                    return [hm.normalise_properties(r) for r in payload['rows']]
-            except Exception as exc:  # noqa: BLE001 - a bad cache entry is not fatal
-                logger.warning(f"Ignoring unreadable HPMS row cache {cache}: {exc}")
-    if not client.enabled:
-        return None
-    rows: List[Dict] = []
-    offset = 0
-    for _ in range(max_pages):
-        params = {'where': f"{fld('State_Code')}={int(state_fips)} AND "
-                           f"{fld('COUNTY_CODE')}={int(county_fips)}",
-                  'outFields': ','.join(fld(n) for n in ROW_FIELDS), 'returnGeometry': 'false',
-                  'orderByFields': fld('OBJECTID'), 'resultOffset': offset,
-                  'resultRecordCount': client.page_size, 'f': 'json'}
-        payload = client._request(f"{url}/query", params)
-        if payload is None:
-            return None
-        batch = [hm.normalise_properties(f['attributes']) for f in payload.get('features', [])]
-        rows.extend(batch)
-        if len(batch) < client.page_size and not payload.get('exceededTransferLimit'):
-            break
-        offset += len(batch)
-    else:
-        logger.warning(f"HPMS rows of county {state_fips}{county_fips}: page ceiling reached")
-        return None
-    if cache is not None:
-        try:
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_bytes(gzip.compress(json.dumps(
-                {'fetched_at': time.time(), 'rows': rows}).encode('utf-8')))
-        except Exception as exc:  # noqa: BLE001 - caching must never fail a run
-            logger.warning(f"Could not cache HPMS rows (run unaffected): {exc}")
-    return rows
+    return client.store(service_url or client.service_url).county_rows(state_fips, county_fips)
 
 
 def dedup_ranges(rows: Sequence[Dict]) -> pd.DataFrame:
@@ -187,19 +142,15 @@ def resolve_region_truck_km(config: Dict) -> Optional[Dict]:
         return None
     mapping = RegionHelper(config).get_county_fips_mapping()
     client = hm.client_from_config(config, enabled=True)
-    override = bool(hpms_cfg.get('service_url'))
     frames, counties = [], []
     for state, county_list in mapping.items():
-        urls = [client.service_url] if override else hm.hpms_service_urls(config, [state])
+        urls = hm.hpms_service_urls(config, [state])
         if not urls:
             logger.warning(f"HPMS: no state service for FIPS {state}")
             return None
         url = urls[0]
         for county in county_list:
             rows = fetch_county_rows(client, state, county, service_url=url)
-            if rows is None:
-                logger.warning(f"HPMS rows of county {state}{county} unavailable")
-                return None
             years = hm.check_feature_years(rows)
             logger.info(f"HPMS rows of county {state}{county}: {len(rows):,}, data years {years}")
             frames.append(dedup_ranges(rows))

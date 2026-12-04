@@ -221,6 +221,14 @@ def attach_hpms(stations: List[Station], config: Dict, network_path: Path, conve
             # boundary car volume x1.71, Madison x1.42).
             halved = hm._directional_links(config, Path(network_path), {s.link_id for s in stations})
             tree = STRtree([LineString(sg.points) for sg in segs]) if segs else None
+            # external.hpms_skip_ramps (default off, 2026-12-04): a station does
+            # not take the AADT of an HPMS ramp (hpms_match.match_link_to_segment).
+            skip_ramps = bool(config.get('external', {}).get('hpms_skip_ramps', False))
+            if skip_ramps and segs and all(sg.facility_type is None for sg in segs):
+                logger.warning("  External stations: external.hpms_skip_ramps is on, but the HPMS "
+                               "file has no FACILITY_TYPE (filled before 2026-12-04); no ramp is "
+                               "known. Delete the state file to fill it again")
+            stats['hpms_skip_ramps'] = skip_ramps
             n_matched = 0
             n_aadt_only = 0
             for s in stations:
@@ -231,7 +239,8 @@ def attach_hpms(stations: List[Station], config: Dict, network_path: Path, conve
                 near = tree.query(box(min(x1, x2) - 200, min(y1, y2) - 200,
                                       max(x1, x2) + 200, max(y1, y2) + 200))
                 m = hm.match_link_to_segment(g, [segs[i] for i in near],
-                                             f_system=EXPECTED_F_SYSTEM.get(s.road_class))
+                                             f_system=EXPECTED_F_SYSTEM.get(s.road_class),
+                                             skip_ramps=skip_ramps)
                 if m is None:
                     continue
                 seg = m[0]
@@ -252,7 +261,7 @@ def attach_hpms(stations: List[Station], config: Dict, network_path: Path, conve
                 n_matched += 1
             stats.update(n_segments=len(segs), n_matched=n_matched,
                          n_matched_aadt_only=n_aadt_only)
-        except hm.HPMSDataYearError:
+        except (hm.HPMSDataYearError, hm.HPMSStoreError):
             raise
         except Exception as exc:  # noqa: BLE001 - HPMS is optional
             logger.warning(f"  External stations: HPMS match failed ({exc}); using capacity")

@@ -31,11 +31,11 @@ The service is the FHWA state service of the HPMS data year (``hpms_year``,
 default the newest year; checked on ``geo.dot.gov`` 2026-11-30: the same
 ``f=geojson`` and 2000-row pages).
 
-Like every other network path in this package, failure here is never fatal: a
-region with no reachable service, or no matching segments, falls back to the
-capacity weighting that was the only behaviour before this module existed.
-The one exception is ``HPMSDataYearError``: data of a forbidden year (2020)
-stops the run.
+Since 2026-12-03 the segments come from the local store (``hpms_store``: one
+file per state and data year); the service only fills a missing file. A
+cordon with no matching segment falls back to the capacity weighting. Two
+errors stop the run: ``HPMSDataYearError`` (data of a forbidden year, 2020)
+and ``HPMSStoreError`` (a state file is missing and the service fails).
 
 See docs/freight/design.md §9.
 """
@@ -44,10 +44,6 @@ from __future__ import annotations
 
 import json
 import math
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,6 +52,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from models.freight.cordons import Cordon
+from models.freight.hpms_store import HPMSStoreError  # noqa: F401 - re-exported
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -182,7 +179,13 @@ def hpms_service_urls(config: Dict, state_fips: Optional[Sequence[str]] = None) 
 
     override = config.get('freight', {}).get('hpms', {}).get('service_url')
     if override:
-        urls = [override] if isinstance(override, str) else list(override)
+        from models.freight.hpms_store import HPMSStoreError
+        for u in ([override] if isinstance(override, str) else list(override)):
+            check_service_url(u)
+        raise HPMSStoreError(
+            "freight.hpms.service_url is not supported any more: HPMS is read from the local "
+            "state files (data/hpms/<ST>_<YEAR>.parquet) of the FHWA state services of "
+            "freight.hpms.year. Remove freight.hpms.service_url from the config")
     else:
         year = hpms_year(config)
         states = list(state_fips) if state_fips is not None else region_states(config)
@@ -201,10 +204,8 @@ def hpms_service_urls(config: Dict, state_fips: Optional[Sequence[str]] = None) 
 def client_from_config(config: Dict, state_fips: Optional[Sequence[str]] = None,
                        **kwargs) -> 'HPMSGeometryClient':
     """A geometry client on the HPMS services of this config."""
-    hpms_cfg = config.get('freight', {}).get('hpms', {})
     return HPMSGeometryClient(service_urls=hpms_service_urls(config, state_fips),
-                              cache_dir=_cache_dir(config),
-                              cache_days=hpms_cfg.get('cache_days', 90), **kwargs)
+                              cache_dir=_cache_dir(config), **kwargs)
 
 #: The service caps a page at 2000 features regardless of what we ask for.
 HPMS_PAGE_SIZE = 2000
@@ -248,6 +249,8 @@ class HPMSSegment:
     combination: float
     f_system: Optional[int] = None
     urban_code: Optional[int] = None
+    #: HPMS FACILITY_TYPE: 1 one-way, 2 two-way, 4 ramp (None: not known).
+    facility_type: Optional[int] = None
 
     @property
     def is_rural(self) -> bool:
@@ -284,17 +287,13 @@ def _angular_diff(a: float, b: float) -> float:
 # ---------------------------------------------------------------------------
 
 class HPMSGeometryClient:
-    """Fetches HPMS segments with geometry for a bounding box.
+    """HPMS segments with geometry for a box, read from the local state files.
 
-    Separate from ``truck_share.HPMSClient`` because the two ask the service
-    genuinely different questions: that one wants a single statewide *statistic*
-    and can use ``outStatistics`` server-side, this one wants every *feature*
-    with its geometry and must paginate. Sharing a class would mean one object
-    with two unrelated query paths.
-
-    Failure-tolerant by contract: every method returns None or an empty list
-    rather than raising, because a third-party service must not be able to stop
-    a simulation.
+    Since 2026-12-03 every answer comes from ``hpms_store`` (one parquet file
+    per state and data year in ``cache_dir``, default ``data/hpms``). The FHWA
+    service is used only to fill a missing file. When a file is missing and the
+    service fails, ``HPMSStoreError`` stops the run; there is no silent
+    fallback. ``enabled=False`` gives no features.
     """
 
     def __init__(
@@ -302,109 +301,34 @@ class HPMSGeometryClient:
         service_url: Optional[str] = None,
         service_urls: Optional[Sequence[str]] = None,
         cache_dir: Optional[Path] = None,
-        cache_days: int = 90,
         timeout_seconds: float = 120.0,
         enabled: bool = True,
-        page_size: int = HPMS_PAGE_SIZE,
-        max_pages: int = 40,
     ):
         """
         Args:
-            timeout_seconds: geometry queries are far slower than the statistic
-                query — measured at tens of seconds for a metro-sized bbox — so
-                this defaults well above ``HPMSClient``'s 30 s.
-            max_pages: a ceiling on pagination, so a mis-set bbox covering half
-                a state cannot spin indefinitely. 40 pages x 2000 = 80k
-                segments, comfortably more than any metro needs.
+            service_url(s): FHWA state services (``HPMS_FULL_<ST>_<YEAR>``);
+                they name the state files to read.
+            cache_dir: the store folder (default ``data/hpms``).
+            timeout_seconds: kept for the callers; the fill has its own timeout.
         """
+        from models.freight.hpms_store import DEFAULT_STORE_DIR, parse_service_url
         urls = list(service_urls or ([service_url] if service_url else []))
         if not urls:
             raise ValueError("HPMSGeometryClient needs service_url(s); use "
                              "client_from_config() to get the state services of the data year")
         for u in urls:
             check_service_url(u)
+            parse_service_url(u)
         self.service_urls = urls
-        # One-service callers (hpms_region) loop over service_urls themselves.
         self.service_url = urls[0]
-        self.cache_dir = Path(cache_dir) if cache_dir else None
-        self.cache_days = int(cache_days)
+        self.cache_dir = Path(cache_dir) if cache_dir else Path(DEFAULT_STORE_DIR)
         self.timeout_seconds = float(timeout_seconds)
         self.enabled = bool(enabled)
-        self.page_size = int(page_size)
-        self.max_pages = int(max_pages)
 
-    # -- cache ---------------------------------------------------------------
-
-    @staticmethod
-    def service_key(url: str) -> str:
-        """Short cache key of a service: entries of another data year never match."""
-        import hashlib
-        return hashlib.sha1(url.encode('utf-8')).hexdigest()[:10]
-
-    def _cache_path(self, bbox: Tuple[float, float, float, float],
-                    url: Optional[str] = None) -> Optional[Path]:
-        if self.cache_dir is None:
-            return None
-        key = '_'.join(f"{v:.3f}" for v in bbox)
-        return self.cache_dir / f"hpms_geom_{self.service_key(url or self.service_url)}_{key}.json"
-
-    def read_cache(self, bbox, url: Optional[str] = None) -> Optional[List[Dict]]:
-        """Cached raw features for this bbox and service, when fresh."""
-        path = self._cache_path(bbox, url)
-        if path is None or not path.exists():
-            return None
-        try:
-            payload = json.loads(path.read_text(encoding='utf-8'))
-            age_days = (time.time() - float(payload['fetched_at'])) / 86400.0
-            if age_days > self.cache_days:
-                logger.info(
-                    f"HPMS geometry cache is {age_days:.0f} days old "
-                    f"(limit {self.cache_days}); refetching")
-                return None
-            features = payload.get('features', [])
-            # Entries written before this flag existed have no 'complete' key
-            # and are treated as complete, which is what they were.
-            if not payload.get('complete', True):
-                logger.warning(
-                    f"HPMS geometry cache holds an INCOMPLETE fetch "
-                    f"({len(features):,} segments, truncated by a service "
-                    f"error); refetching rather than serving a partial region")
-                return None
-            logger.info(
-                f"HPMS geometry from cache: {len(features):,} segments "
-                f"({age_days:.1f} days old)")
-            return features
-        except Exception as exc:  # noqa: BLE001 - a bad cache entry is not fatal
-            logger.warning(f"Ignoring unreadable HPMS geometry cache {path}: {exc}")
-            return None
-
-    def write_cache(self, bbox, features: List[Dict],
-                    complete: bool = True, url: Optional[str] = None) -> None:
-        """Store fetched features. Never raises.
-
-        ``complete=False`` records that the fetch was truncated by a service
-        error. The entry is still written — a partial region is better than
-        none, and refetching 54,000 segments takes minutes — but it is marked
-        so ``read_cache`` refuses to serve it as though it were the whole
-        region.
-        """
-        path = self._cache_path(bbox, url)
-        if path is None:
-            return
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(
-                {'bbox': list(bbox), 'service_url': url or self.service_url,
-                 'fetched_at': time.time(),
-                 'complete': complete,
-                 'features': features}), encoding='utf-8')
-            state = '' if complete else ' (INCOMPLETE)'
-            logger.info(
-                f"Cached {len(features):,} HPMS segments to {path.name}{state}")
-        except Exception as exc:  # noqa: BLE001 - caching must never fail a run
-            logger.warning(f"Could not cache HPMS geometry (run unaffected): {exc}")
-
-    # -- live query ----------------------------------------------------------
+    def store(self, url: Optional[str] = None):
+        """The state store of one service (filled first when it is missing)."""
+        from models.freight.hpms_store import load_url
+        return load_url(url or self.service_url, self.cache_dir)
 
     def fetch_bbox(
         self,
@@ -416,133 +340,21 @@ class HPMSGeometryClient:
         Args:
             bbox: ``(min_lon, min_lat, max_lon, max_lat)`` in EPSG:4326.
             min_truck_aadt: skip segments carrying less truck traffic than this.
-                A segment with no trucks cannot inform a truck weight, and
-                dropping them server-side cuts the payload substantially.
 
         Returns:
-            Raw geojson features of every service (state) of the client, with
-            the package's field names. Empty on any failure — never raises.
+            Geojson features of every state of the client, with the package's
+            field names; the same filter and fields as the old service query.
+            Raises ``HPMSStoreError`` when a state file is missing and cannot
+            be filled.
         """
-        features: List[Dict] = []
-        for url in self.service_urls:
-            for f in self._fetch_bbox_one(url, bbox, min_truck_aadt):
-                features.append({**f, 'properties': normalise_properties(
-                    f.get('properties') or f.get('attributes') or {})})
-        check_feature_years(features)
-        return features
-
-    def _fetch_bbox_one(self, url: str, bbox, min_truck_aadt: float) -> List[Dict]:
-        """``fetch_bbox`` on one service."""
-        cached = self.read_cache(bbox, url)
-        if cached is not None:
-            return cached
-
         if not self.enabled:
             logger.info("HPMS geometry disabled in config; using capacity weights")
             return []
-
         features: List[Dict] = []
-        offset = 0
-        complete = True
-
-        for page in range(self.max_pages):
-            batch = self._fetch_page(bbox, offset, min_truck_aadt, url)
-            if batch is None:
-                # A failed page mid-way still leaves usable data; keep what we
-                # have rather than discarding a slow, expensive fetch. But the
-                # result is now a truncated view of the region, and caching it
-                # as though it were complete would hide that for `cache_days`
-                # — measured on 15-county Twin Cities, a 400 at offset 54,000
-                # cached 54k segments that every later run would have reused
-                # believing the region fully covered.
-                complete = False
-                logger.warning(
-                    f"HPMS geometry fetch failed at offset {offset}; continuing "
-                    f"with the {len(features):,} segments already retrieved. "
-                    f"This result is INCOMPLETE and will be cached as such, so "
-                    f"the next run refetches rather than trusting it.")
-                break
-            features.extend(batch)
-            if len(batch) < self.page_size:
-                break
-            offset += len(batch)
-        else:
-            complete = False
-            logger.warning(
-                f"HPMS geometry hit the {self.max_pages}-page ceiling; the "
-                f"region may be larger than intended")
-
-        if features:
-            self.write_cache(bbox, features, complete=complete, url=url)
-        else:
-            logger.warning(
-                "HPMS returned no segments with geometry for this region; "
-                "cordon weights will fall back to capacity.")
+        for url in self.service_urls:
+            features.extend(self.store(url).box_features(bbox, min_truck_aadt))
+        check_feature_years(features)
         return features
-
-    def _fetch_page(self, bbox, offset: int, min_truck_aadt: float,
-                    url: Optional[str] = None) -> Optional[List[Dict]]:
-        """One page of features, or None on failure."""
-        url = url or self.service_url
-        fld = lambda n: service_field(url, n)  # noqa: E731
-        min_lon, min_lat, max_lon, max_lat = bbox
-        envelope = {'xmin': min_lon, 'ymin': min_lat,
-                    'xmax': max_lon, 'ymax': max_lat,
-                    'spatialReference': {'wkid': 4326}}
-
-        where = f"{fld('AADT')} > 0"
-        if min_truck_aadt > 0:
-            where += (f" AND ({fld('AADT_SINGLE_UNIT')} + {fld('AADT_COMBINATION')}) "
-                      f">= {min_truck_aadt}")
-
-        params = {
-            'where': where,
-            'geometry': json.dumps(envelope),
-            'geometryType': 'esriGeometryEnvelope',
-            'inSR': '4326',
-            'spatialRel': 'esriSpatialRelIntersects',
-            'outFields': ','.join(fld(n) for n in HPMS_FIELDS
-                                  if 'geo.dot.gov' in url or n != 'DATA_YEAR'),
-            'returnGeometry': 'true',
-            'outSR': '4326',
-            # Verified against the live service: returnGeometry=true with
-            # f=json is rejected outright, while f=geojson serves the same
-            # features with usable coordinates.
-            'f': 'geojson',
-            'resultOffset': offset,
-            'resultRecordCount': self.page_size,
-        }
-
-        payload = self._request(f"{url}/query", params)
-        if payload is None:
-            return None
-        return payload.get('features', [])
-
-    def _request(self, url: str, params: Dict) -> Optional[Dict]:
-        """One HTTP GET with a single retry. Returns parsed JSON or None."""
-        # POST rather than GET: the envelope and field list push the query
-        # string past what some proxies accept, and ArcGIS treats them alike.
-        data = urllib.parse.urlencode(params).encode('utf-8')
-
-        for attempt in (1, 2):
-            try:
-                request = urllib.request.Request(url, data=data)
-                with urllib.request.urlopen(
-                        request, timeout=self.timeout_seconds) as response:
-                    payload = json.loads(response.read().decode('utf-8'))
-                # ArcGIS reports errors in a 200 body rather than an HTTP status.
-                if 'error' in payload:
-                    logger.warning(f"HPMS geometry service error: {payload['error']}")
-                    return None
-                return payload
-            except Exception as exc:  # noqa: BLE001 - never fail a run
-                if attempt == 1:
-                    logger.debug(f"HPMS geometry request failed, retrying: {exc}")
-                    continue
-                logger.warning(
-                    f"HPMS geometry unreachable after retry ({exc}); cordon "
-                    f"weights will fall back to capacity. The run is unaffected.")
-        return None
 
 
 # ---------------------------------------------------------------------------
@@ -589,6 +401,7 @@ def parse_segments(features: Sequence[Dict], converter,
 
         f_system = _int_or_none(properties.get('F_SYSTEM'))
         urban_code = _int_or_none(properties.get('URBAN_CODE'))
+        facility_type = _int_or_none(properties.get('FACILITY_TYPE'))
 
         for line in lines:
             projected = _project_line(line, converter)
@@ -603,6 +416,7 @@ def parse_segments(features: Sequence[Dict], converter,
                 combination=combination,
                 f_system=f_system,
                 urban_code=urban_code,
+                facility_type=facility_type,
             ))
 
     if skipped:
@@ -702,8 +516,16 @@ def match_link_to_segment(
     radius_m: float = DEFAULT_MATCH_RADIUS_M,
     bearing_tolerance_deg: float = DEFAULT_BEARING_TOLERANCE_DEG,
     f_system: Optional[int] = None,
+    skip_ramps: bool = False,
 ) -> Optional[Tuple[HPMSSegment, float, float]]:
     """Best HPMS segment for one MATSim link, or None.
+
+    ``skip_ramps``: ignore HPMS ramp sections (FACILITY_TYPE 4). A ramp has the
+    F_SYSTEM of its freeway, so the class check does not stop it. Found on the
+    Phoenix boundary (2026-12-04): HPMS draws the US 60 mainline only in its
+    eastbound direction (FACILITY_TYPE 2, two-way AADT 74,723); the westbound
+    station link was 11 m from an exit-194 ramp (AADT 3,168) and 14-20 m from
+    the mainline, so it took the ramp.
 
     **Bearing is not optional here.** A divided highway's carriageways are a few
     metres apart and antiparallel; matching on distance alone gives an inbound
@@ -725,6 +547,8 @@ def match_link_to_segment(
     best: Optional[Tuple[HPMSSegment, float, float]] = None
 
     for segment in segments:
+        if skip_ramps and segment.facility_type == 4:
+            continue
         if f_system is not None and segment.f_system is not None:
             # Do not let an interstate cordon take a collector's volume. One
             # class of slack is allowed because HPMS and OSM disagree at the
@@ -1120,7 +944,7 @@ def resolve_truck_aadt_by_link(
         stats['bbox'] = [round(v, 4) for v in bbox]
         return truck_aadt, stats
 
-    except HPMSDataYearError:
+    except (HPMSDataYearError, HPMSStoreError):
         raise
     except Exception as exc:  # noqa: BLE001 - must never fail a run
         logger.warning(
@@ -1183,7 +1007,7 @@ def resolve_corridor_truck_aadt(
         stats['bbox'] = [round(v, 4) for v in bbox]
         return truck_aadt, stats
 
-    except HPMSDataYearError:
+    except (HPMSDataYearError, HPMSStoreError):
         raise
     except Exception as exc:  # noqa: BLE001 - must never fail a run
         logger.warning(
@@ -1243,7 +1067,7 @@ def _one_way_links(network_path: Path, link_ids: set) -> set:
             if (t, f) not in pairs}
 
 
-def _cache_dir(config: Dict) -> Optional[Path]:
-    """Where HPMS responses are cached, from the freight config."""
-    cache_dir = config.get('freight', {}).get('hpms', {}).get('cache_dir')
-    return Path(cache_dir) if cache_dir else None
+def _cache_dir(config: Dict) -> Path:
+    """The HPMS store folder (``freight.hpms.cache_dir``, default ``data/hpms``)."""
+    from models.freight.hpms_store import store_dir
+    return store_dir(config)

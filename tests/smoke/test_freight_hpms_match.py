@@ -436,85 +436,6 @@ def test_disabled_hpms_returns_empty_without_touching_the_network():
     assert 'skipped' in stats
 
 
-@pytest.mark.smoke
-def test_resolver_never_raises_on_a_broken_setup():
-    """A missing network file, an unreachable service — none may stop a run."""
-    config = {'freight': {'hpms': {'enabled': True,
-                                   'service_url': 'http://127.0.0.1:1/nope'}}}
-    cordons = [Cordon('c', 0.0, 0.0, INBOUND, 'N', ['l'])]
-    truck_aadt, stats = resolve_truck_aadt_by_link(
-        config, cordons, Path('does_not_exist.xml'), _FakeConverter())
-    assert truck_aadt == {}
-    assert isinstance(stats, dict)
-
-
-@pytest.mark.smoke
-def test_unreachable_service_returns_no_features():
-    client = HPMSGeometryClient(service_url='http://127.0.0.1:1/nope',
-                                cache_dir=None, timeout_seconds=0.05)
-    assert client.fetch_bbox((-1.0, -1.0, 1.0, 1.0)) == []
-
-
-@pytest.mark.smoke
-def test_geometry_cache_round_trips(tmp_path):
-    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=90)
-    bbox = (-86.9, 33.4, -86.6, 33.6)
-    features = [{'geometry': {'type': 'LineString',
-                              'coordinates': [[-86.8, 33.5], [-86.8, 33.6]]},
-                 'properties': {'AADT_SINGLE_UNIT': 1, 'AADT_COMBINATION': 1}}]
-    client.write_cache(bbox, features)
-    assert client.read_cache(bbox) == features
-
-
-@pytest.mark.smoke
-def test_stale_cache_is_ignored(tmp_path):
-    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=0)
-    bbox = (-1.0, -1.0, 1.0, 1.0)
-    client.write_cache(bbox, [{'x': 1}])
-    assert client.read_cache(bbox) is None
-
-
-@pytest.mark.smoke
-def test_incomplete_fetch_is_cached_but_never_served_as_complete(tmp_path):
-    """A truncated fetch must not masquerade as full regional coverage.
-
-    Measured on 15-county Twin Cities: the service returned a 400 at offset
-    54,000, and the partial result was cached exactly like a complete one. Every
-    later run inside ``cache_days`` would have reused those 54k segments
-    believing the region fully covered, with no symptom beyond a quietly lower
-    cordon match rate. The entry is still written — refetching is slow, and a
-    partial region beats none — but reading it forces a refetch.
-    """
-    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=90)
-    bbox = (-94.4, 44.0, -92.0, 46.4)
-    client.write_cache(bbox, [{'x': 1}], complete=False)
-
-    assert client.read_cache(bbox) is None, \
-        "an incomplete fetch must not be served from cache"
-
-
-@pytest.mark.smoke
-def test_cache_written_before_the_complete_flag_existed_still_reads(tmp_path):
-    """Entries predating the flag have no 'complete' key and were complete."""
-    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path, cache_days=90)
-    bbox = (-1.0, -1.0, 1.0, 1.0)
-    path = client._cache_path(bbox)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({'bbox': list(bbox), 'fetched_at': time.time(),
-                                'features': [{'x': 1}]}), encoding='utf-8')
-
-    assert client.read_cache(bbox) == [{'x': 1}]
-
-
-@pytest.mark.smoke
-def test_corrupt_cache_is_ignored_not_fatal(tmp_path):
-    client = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path)
-    bbox = (-1.0, -1.0, 1.0, 1.0)
-    path = client._cache_path(bbox)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('{not json', encoding='utf-8')
-    assert client.read_cache(bbox) is None
-
 
 # ---------------------------------------------------------------------------
 # corridor matching — tier 2 (item 15)
@@ -651,12 +572,3 @@ def test_lower_case_fields_of_the_state_services_are_normalised():
     assert service_field(TEST_URL, 'COUNTY_CODE') == 'county_id'
 
 
-@pytest.mark.smoke
-def test_cache_entries_of_another_service_are_not_served(tmp_path):
-    bbox = (-1.0, -1.0, 1.0, 1.0)
-    a = HPMSGeometryClient(service_url=TEST_URL, cache_dir=tmp_path)
-    b = HPMSGeometryClient(service_url=HPMS_STATE_SERVICE.format(state='MN', year=2023),
-                           cache_dir=tmp_path)
-    a.write_cache(bbox, [{'x': 1}])
-    assert a.read_cache(bbox) == [{'x': 1}]
-    assert b.read_cache(bbox) is None

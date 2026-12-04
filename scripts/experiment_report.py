@@ -867,6 +867,7 @@ def _freight_section(summary: Dict[str, Any], baseline: Optional[Dict[str, Any]]
     source = freight.get("truck_share_source")
     if source:
         note = {
+            "hpms_store": "measured from the HPMS state file for this region",
             "hpms_live": "measured live from HPMS for this region",
             "hpms_cache": "measured from HPMS, served from cache",
             "national_table": "**1997 national average — not a measurement for "

@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Smoke tests for freight truck-share resolution.
 
-No network and no data files: the HPMS layers are exercised through a stub
-client, and the offline path through a synthetic .STA zip. The contract these
-guard is that **no layer may ever fail a run** — every failure mode has to fall
-through to the vendored national table rather than raise.
+No network: the HPMS layer reads a synthetic state file (local store), and
+the offline path a synthetic .STA zip. A missing state file with a failing
+service stops the run (HPMSStoreError); HPMS off gives the national table.
 
 See docs/freight/design.md §3.
 """
@@ -18,8 +17,7 @@ import pytest
 from models.freight.truck_share import (
     NATIONAL_TRUCK_SHARES,
     SOURCE_CONFIG_PINNED,
-    SOURCE_HPMS_CACHE,
-    SOURCE_HPMS_LIVE,
+    SOURCE_HPMS_STORE,
     SOURCE_NATIONAL_TABLE,
     HPMSClient,
     TruckShare,
@@ -193,110 +191,38 @@ def test_falls_back_to_national_table_when_hpms_disabled(tmp_path):
     assert share.f_system == 1 and share.is_rural is False
 
 
-@pytest.mark.smoke
-def test_unreachable_service_never_raises(tmp_path, monkeypatch):
-    """The contract: a dead service degrades, it does not stop a run."""
-    monkeypatch.setattr(HPMSClient, '_request',
-                        lambda self, url, params: None)
-    station_zip = _write_station_zip(tmp_path / 'stations.zip')
-    config = {'data': {'data_dir': str(tmp_path)},
-              'freight': {'hpms': {'enabled': True,
-                                   'cache_dir': str(tmp_path / 'hpms')}}}
-
-    share = resolve_truck_share(config, '01', ['073'], state_abbr='AL',
-                                station_zip=station_zip)
-
-    assert share.source == SOURCE_NATIONAL_TABLE
-
 
 @pytest.mark.smoke
-def test_malformed_service_response_never_raises(tmp_path, monkeypatch):
-    monkeypatch.setattr(HPMSClient, '_request',
-                        lambda self, url, params: {'unexpected': 'shape'})
-    station_zip = _write_station_zip(tmp_path / 'stations.zip')
-    config = {'data': {'data_dir': str(tmp_path)},
-              'freight': {'hpms': {'enabled': True,
-                                   'cache_dir': str(tmp_path / 'hpms')}}}
+def test_resolver_reads_the_hpms_state_file(tmp_path, monkeypatch):
+    """Since 2026-12-03 the truck share comes from the local state file."""
+    from shapely.geometry import LineString
+    import models.freight.hpms_store as hs
 
-    share = resolve_truck_share(config, '01', ['073'], state_abbr='AL',
-                                station_zip=station_zip)
+    hs._LOADED.clear()
+    row = {'objectid': 1, 'state_code': 1, 'county_code': 73, 'route_id': 'r',
+           'begin_point': 0.0, 'end_point': 1.0, 'f_system': 1, 'urban_code': 1234,
+           'aadt': 1000.0, 'aadt_single_unit': 50.0, 'aadt_combination': 110.0, 'data_year': 2025}
+    hs.write_state_file([row], [LineString([(0, 0), (1, 1)]).wkb], 'AL', 2025, tmp_path / 'hpms')
+    config = {'freight': {'hpms': {'cache_dir': str(tmp_path / 'hpms')}}}
+    monkeypatch.setattr(hs, '_post', lambda *a: (_ for _ in ()).throw(AssertionError("no request")))
 
-    assert share.source == SOURCE_NATIONAL_TABLE
+    share = resolve_truck_share(config, '01', ['073'])
+    assert share.source == SOURCE_HPMS_STORE
+    assert share.total == pytest.approx(0.16)
+    assert (share.f_system, share.is_rural) == (1, False)
 
 
 @pytest.mark.smoke
-def test_live_query_result_is_cached_and_reused(tmp_path, monkeypatch):
-    calls = []
+def test_resolver_stops_when_the_state_file_is_missing_and_the_service_fails(tmp_path, monkeypatch):
+    """No silent fallback to the national table (2026-12-03)."""
+    import models.freight.hpms_store as hs
+    from models.freight.hpms_store import HPMSStoreError
 
-    def fake_request(self, url, params):
-        calls.append(url)
-        return {'features': [{'attributes': {
-            'total_aadt': 1000.0, 'total_su': 50.0,
-            'total_cu': 110.0, 'n_segments': 42}}]}
-
-    monkeypatch.setattr(HPMSClient, '_request', fake_request)
-    station_zip = _write_station_zip(tmp_path / 'stations.zip')
-    config = {'data': {'data_dir': str(tmp_path)},
-              'freight': {'hpms': {'enabled': True,
-                                   'cache_dir': str(tmp_path / 'hpms')}}}
-
-    first = resolve_truck_share(config, '01', ['073'], state_abbr='AL',
-                                station_zip=station_zip)
-    assert first.source == SOURCE_HPMS_LIVE
-    assert first.total == pytest.approx(0.16)
-
-    second = resolve_truck_share(config, '01', ['073'], state_abbr='AL',
-                                 station_zip=station_zip)
-    assert second.source == SOURCE_HPMS_CACHE
-    assert second.total == pytest.approx(0.16)
-    assert len(calls) == 1, "the cached run must not re-query the service"
-
-
-@pytest.mark.smoke
-def test_stale_cache_is_ignored(tmp_path):
-    cache_dir = tmp_path / 'hpms'
-    cache_dir.mkdir()
-    client = HPMSClient(service_url=TEST_URL, cache_dir=cache_dir, cache_days=90)
-    client._cache_path('01', 1, False).write_text(json.dumps({
-        'state_fips': '01', 'f_system': 1, 'is_rural': False,
-        'single_unit': 0.05, 'combination': 0.11,
-        'fetched_at': time.time() - 400 * 86400, 'detail': {},
-    }), encoding='utf-8')
-
-    assert client.read_cache('01', 1, False) is None
-
-
-@pytest.mark.smoke
-def test_corrupt_cache_entry_is_ignored(tmp_path):
-    cache_dir = tmp_path / 'hpms'
-    cache_dir.mkdir()
-    client = HPMSClient(service_url=TEST_URL, cache_dir=cache_dir)
-    client._cache_path('01', 1, False).write_text('not json at all', encoding='utf-8')
-
-    assert client.read_cache('01', 1, False) is None
-
-
-@pytest.mark.smoke
-def test_zero_traffic_response_is_rejected(tmp_path, monkeypatch):
-    """A segment set with no traffic must not produce a 0% truck share."""
-    monkeypatch.setattr(HPMSClient, '_request', lambda self, url, params: {
-        'features': [{'attributes': {'total_aadt': 0.0, 'total_su': 0.0,
-                                     'total_cu': 0.0, 'n_segments': 0}}]})
-    client = HPMSClient(service_url=TEST_URL, cache_dir=tmp_path)
-    assert client.query_live('01', 1, False) is None
-
-
-@pytest.mark.smoke
-def test_disabled_client_does_not_query(monkeypatch):
-    monkeypatch.setattr(HPMSClient, '_request', lambda self, url, params: (_ for _ in ()).throw(
-        AssertionError("must not be called")))
-    client = HPMSClient(service_url=TEST_URL, enabled=False)
-    assert client.query_live('01', 1, False) is None
-
-
-@pytest.mark.smoke
-def test_resolver_always_returns_a_share_with_no_config(tmp_path):
-    """Totality: whatever is missing, a usable number comes back."""
-    share = resolve_truck_share({}, '01', ['073'])
-    assert isinstance(share, TruckShare)
-    assert share.total > 0
+    def fail(*a):
+        raise hs.HPMSServiceError("code 500: The connection attempt failed.")
+    monkeypatch.setattr(hs, '_post', fail)
+    monkeypatch.setattr(hs, '_get', fail)
+    monkeypatch.setattr(hs, 'RETRY_WAITS', (0,))
+    config = {'freight': {'hpms': {'cache_dir': str(tmp_path / 'hpms')}}}
+    with pytest.raises(HPMSStoreError, match='AL 2025'):
+        resolve_truck_share(config, '01', ['073'])

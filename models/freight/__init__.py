@@ -44,6 +44,7 @@ from models.freight.truck_share import (
     SOURCE_CONFIG_PINNED,
     SOURCE_HPMS_CACHE,
     SOURCE_HPMS_LIVE,
+    SOURCE_HPMS_STORE,
     SOURCE_NATIONAL_TABLE,
 )
 
@@ -140,6 +141,7 @@ __all__ = [
     'SOURCE_CONFIG_PINNED',
     'SOURCE_HPMS_CACHE',
     'SOURCE_HPMS_LIVE',
+    'SOURCE_HPMS_STORE',
     'SOURCE_NATIONAL_TABLE',
     # demand
     'ClassShares',

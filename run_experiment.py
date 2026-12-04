@@ -742,6 +742,19 @@ class ExperimentRunner:
         logger.info(f"All experiment logs will be saved to: {log_file_path}")
         logger.info("")
 
+    def ensure_hpms_store(self) -> None:
+        """Make sure that the HPMS file of each region state is present, and
+        record the files in hpms_store.json (copied into the summary)."""
+        from models.freight.hpms_store import ensure_region, hpms_needed
+        if not hpms_needed(self.config):
+            return
+        records = ensure_region(self.config)
+        for r in records:
+            logger.info(f"  HPMS store: {r['state']} {r['year']} ({r['n_features']:,} features, "
+                        f"fetched {r['fetched_at']}, {r['size_mb']} MB)")
+        with open(self.experiment_dir / 'hpms_store.json', 'w') as f:
+            json.dump({'files': records}, f, indent=2)
+
     def setup_network(self) -> Path:
         """
         Setup or reuse network based on configuration
@@ -1482,6 +1495,7 @@ class ExperimentRunner:
             freight_plans = []
             if self.config.get('freight', {}).get('enabled', False):
                 from models.freight.plans import generate_freight_plans
+                from models.freight.hpms_match import HPMSDataYearError, HPMSStoreError
                 try:
                     freight_plans = generate_freight_plans(
                         self.config,
@@ -1489,6 +1503,8 @@ class ExperimentRunner:
                         car_trips=len(work_plans) + len(all_nonwork_plans),
                         summary_path=self.experiment_dir / 'freight_summary.json',
                     )
+                except (HPMSStoreError, HPMSDataYearError):
+                    raise
                 except Exception as e:
                     logger.error(f"Freight generation failed: {e}")
                     logger.error("Continuing with passenger demand only. The run "
@@ -1504,6 +1520,7 @@ class ExperimentRunner:
             external_plans = []
             if self.config.get('external', {}).get('enabled', False):
                 from models.external import ExternalConfigError, generate_external_plans
+                from models.freight.hpms_match import HPMSDataYearError, HPMSStoreError
                 try:
                     external_plans = generate_external_plans(
                         self.config,
@@ -1511,7 +1528,7 @@ class ExperimentRunner:
                         survey_df=self.plan_generator.survey_df,
                         summary_path=self.experiment_dir / 'external_summary.json',
                     )
-                except ExternalConfigError:
+                except (ExternalConfigError, HPMSStoreError, HPMSDataYearError):
                     raise
                 except Exception as e:
                     logger.error(f"External traffic generation failed: {e}", exc_info=True)
@@ -2004,6 +2021,11 @@ class ExperimentRunner:
 
             # Step 2: Setup experiment directory
             self.setup_experiment_directory()
+
+            # Step 2c: The HPMS state files (local store). A missing file is
+            # downloaded one time; when the FHWA service fails, the run stops
+            # here, before the network and the plans (no silent fallback).
+            self.ensure_hpms_store()
 
             # Step 2b: Generate the MATSim config.xml right away. This
             # catches typos and stale keys in configurable_params in ms,

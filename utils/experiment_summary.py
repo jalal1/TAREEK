@@ -723,7 +723,7 @@ def _freight_headline(freight: Dict, passenger_plans: int) -> Dict:
         'truck_share_pct': (round(truck_share.get('total', 0) * 100, 2)
                             if truck_share else None),
         'truck_share_source': truck_share.get('source'),
-        'truck_share_source_comment': 'hpms_live | hpms_cache | national_table | '
+        'truck_share_source_comment': 'hpms_store (hpms_live | hpms_cache before 2026-12-03) | national_table | '
                                       'config_pinned. A national_table result is a '
                                       '1997 average, NOT a measurement for this region',
         'vehicle_mix': truck_share.get('mix', {}),
@@ -1051,6 +1051,14 @@ def build_summary(
 
     if evaluation_metrics is not None:
         summary['evaluation'] = _build_evaluation_section(evaluation_metrics)
+
+    # The HPMS state files of this run (written by run_experiment step 2c).
+    hpms_store_path = Path(experiment_dir) / 'hpms_store.json'
+    if hpms_store_path.exists():
+        try:
+            summary['hpms_store'] = json.loads(hpms_store_path.read_text(encoding='utf-8'))
+        except Exception as e:  # noqa: BLE001 - reporting only
+            logger.warning(f"Could not read {hpms_store_path}: {e}")
 
     return summary
 
