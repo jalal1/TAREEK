@@ -440,6 +440,15 @@ class NetworkManager:
         """Adjust the experiment's copy of the network. The cache keeps the raw
         pt2matsim output, so these settings need no rebuild and do not change
         link IDs."""
+        # First, so that the later steps' markers stay newer than the network
+        # file (this step does not rewrite the file when nothing changes).
+        # Off by default: on New York (2026-12-04) it removed reversible lanes
+        # that real cars use in the peak direction, and the stuck agents rose
+        # 44,960 -> 48,774 with the same count fit.
+        restricted = config.get('network', {}).get('restricted_lanes', False)
+        if restricted:
+            from matsim.restricted_lanes import apply_restricted_lanes
+            apply_restricted_lanes(network_path, restricted)
         per_lane = config.get('network', {}).get('roundabout_capacity_per_lane')
         if per_lane:
             from matsim.roundabouts import apply_roundabout_capacity
