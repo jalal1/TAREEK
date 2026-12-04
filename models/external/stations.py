@@ -377,6 +377,134 @@ def find_termini(config: Dict, network_path: Path, region_geom, crossings: Seque
     return out
 
 
+# ---------------------------------------------------------------------------
+# Roads cut by the network cleaner (Issue 2, 2026-12-03)
+# ---------------------------------------------------------------------------
+
+#: Geofabrik file name of each state (``<name>-latest.osm.pbf`` in the OSM cache).
+STATE_FIPS_TO_GEOFABRIK = {
+    '01': 'alabama', '02': 'alaska', '04': 'arizona', '05': 'arkansas', '06': 'california',
+    '08': 'colorado', '09': 'connecticut', '10': 'delaware', '11': 'district-of-columbia',
+    '12': 'florida', '13': 'georgia', '15': 'hawaii', '16': 'idaho', '17': 'illinois',
+    '18': 'indiana', '19': 'iowa', '20': 'kansas', '21': 'kentucky', '22': 'louisiana',
+    '23': 'maine', '24': 'maryland', '25': 'massachusetts', '26': 'michigan',
+    '27': 'minnesota', '28': 'mississippi', '29': 'missouri', '30': 'montana',
+    '31': 'nebraska', '32': 'nevada', '33': 'new-hampshire', '34': 'new-jersey',
+    '35': 'new-mexico', '36': 'new-york', '37': 'north-carolina', '38': 'north-dakota',
+    '39': 'ohio', '40': 'oklahoma', '41': 'oregon', '42': 'pennsylvania',
+    '44': 'rhode-island', '45': 'south-carolina', '46': 'south-dakota', '47': 'tennessee',
+    '48': 'texas', '49': 'utah', '50': 'vermont', '51': 'virginia', '53': 'washington',
+    '54': 'west-virginia', '55': 'wisconsin', '56': 'wyoming',
+}
+
+
+def osm_boundary_crossings(config: Dict, region_geom, converter,
+                           pad_km: float = 30.0) -> Optional[List[Tuple[float, float, str]]]:
+    """Points where an OSM motorway or trunk crosses the region line: (x, y, name).
+
+    Read from the Geofabrik state files of the region (the files the network is
+    made from), with osmium. None when osmium or a state file is missing; the
+    caller then adds no station.
+    """
+    import json
+    import shutil
+    import subprocess
+    import tempfile
+    from shapely.geometry import LineString
+
+    if shutil.which('osmium') is None:
+        logger.warning("  External stations: osmium is not installed; cut roads not checked")
+        return None
+    from matsim.osm_downloader import OSMDownloader
+    states = sorted({str(c)[:2] for c in config['region']['counties']})
+    pbfs = []
+    for st in states:
+        name = STATE_FIPS_TO_GEOFABRIK.get(st)
+        p = OSMDownloader.CACHE_DIR / f"{name}-latest.osm.pbf" if name else None
+        if p is None or not p.exists():
+            logger.warning(f"  External stations: no OSM state file for {st} ({p}); cut roads not checked")
+            return None
+        pbfs.append(p)
+    x0, y0, x1, y1 = region_geom.bounds
+    pad = pad_km * 1000.0
+    la0, lo0 = converter.utm_to_latlon(x0 - pad, y0 - pad)
+    la1, lo1 = converter.utm_to_latlon(x1 + pad, y1 + pad)
+    boundary = region_geom.boundary
+    out: List[Tuple[float, float, str]] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, pbf in enumerate(pbfs):
+            cut, mw = Path(tmp) / f'cut{i}.pbf', Path(tmp) / f'mw{i}.pbf'
+            subprocess.run(['osmium', 'extract', '--overwrite', '-b',
+                            f'{min(lo0, lo1)},{min(la0, la1)},{max(lo0, lo1)},{max(la0, la1)}',
+                            str(pbf), '-o', str(cut)], check=True, capture_output=True)
+            subprocess.run(['osmium', 'tags-filter', '--overwrite', str(cut),
+                            'w/highway=motorway,trunk', '-o', str(mw)], check=True, capture_output=True)
+            res = subprocess.run(['osmium', 'export', '-f', 'geojsonseq', '-x',
+                                  'print_record_separator=false', '--geometry-types=linestring',
+                                  '-o', '-', str(mw)], check=True, capture_output=True, text=True)
+            for line in res.stdout.splitlines():
+                line = line.strip().lstrip('\x1e')
+                if not line:
+                    continue
+                feat = json.loads(line)
+                name = (feat.get('properties') or {}).get('name')
+                coords = feat.get('geometry', {}).get('coordinates') or []
+                if not name or len(coords) < 2:
+                    continue
+                ls = LineString([converter.latlon_to_utm(lat, lon) for lon, lat in coords])
+                if not ls.intersects(boundary):
+                    continue
+                inter = ls.intersection(boundary)
+                for pt in ([inter] if inter.geom_type == 'Point' else list(getattr(inter, 'geoms', []))):
+                    if pt.geom_type == 'Point':
+                        out.append((pt.x, pt.y, name))
+    return out
+
+
+def cut_road_stations(crossings: Sequence[Tuple[float, float, str]], stations: Sequence[Station],
+                      ends: Sequence[Station], region_geom, match_km: float,
+                      max_km: float) -> List[Station]:
+    """Stations at the network end of roads that cross the region line in OSM.
+
+    The network cleaner removes a road that ends without a turn: where the map
+    of the network stops past the county line and no interchange is between,
+    a motorway loses all links back to its last interchange inside (Phoenix
+    I-10 West 17.3 km, I-8 West 11.8 km inside; Madison I-94 6 km). Such a road
+    has no crossing station, and the terminus rule takes ends only up to
+    ``terminus_max_km`` inside, so its outside traffic cannot enter.
+
+    For an OSM crossing with no station within ``match_km``, the end (in each
+    direction) of a network road with the same name, inside the region and at
+    most ``max_km`` from the crossing, is a station. A larger terminus limit
+    alone is wrong: it also takes the real freeway ends in the cities.
+    """
+    from shapely.geometry import Point
+
+    done = {s.station_id for s in stations}
+    out: List[Station] = []
+    for x, y, name in crossings:
+        # A station of this road, or of another motorway/trunk, near the
+        # crossing carries it already. A small road nearby does not (Phoenix:
+        # a tertiary road crosses 6.8 km from I-10 West).
+        if any(math.hypot(s.x - x, s.y - y) <= match_km * 1000.0
+               and (s.name == name or s.road_class in TERMINUS_CLASSES)
+               for s in list(stations) + out):
+            continue
+        for direction in (INBOUND, OUTBOUND):
+            cand = [(math.hypot(e.x - x, e.y - y), e) for e in ends
+                    if e.direction == direction and e.name == name and e.station_id not in done
+                    and region_geom.contains(Point(e.x, e.y))]
+            cand = [c for c in cand if c[0] <= max_km * 1000.0]
+            if cand:
+                e = min(cand, key=lambda c: c[0])[1]
+                done.add(e.station_id)
+                out.append(e)
+                logger.info(f"  External stations: {name} crosses the region line but the network "
+                            f"stops {region_geom.boundary.distance(Point(e.x, e.y)) / 1000:.1f} km "
+                            f"inside; {direction} station at its end (link {e.link_id})")
+    return out
+
+
 def build_stations(config: Dict, network_path: Path, region_geom, converter) -> Tuple[List[Station], Dict]:
     ext_cfg = config.get('external', {})
     raw = find_crossings(network_path, region_geom)
@@ -385,9 +513,26 @@ def build_stations(config: Dict, network_path: Path, region_geom, converter) -> 
                            max_km=float(ext_cfg.get('terminus_max_km', 8.0)),
                            clear_km=float(ext_cfg.get('terminus_clear_km', 2.0)))
     stations += termini
+    cut: List[Station] = []
+    if ext_cfg.get('cut_roads', True):
+        try:
+            osm_x = osm_boundary_crossings(config, region_geom, converter)
+        except Exception as exc:  # noqa: BLE001 - the check is optional
+            logger.warning(f"  External stations: OSM crossing check failed ({exc}); cut roads not checked")
+            osm_x = None
+        if osm_x:
+            max_km = float(ext_cfg.get('cut_road_max_km', 40.0))
+            ends = find_termini(config, network_path, region_geom, stations, max_km=max_km,
+                                clear_km=float(ext_cfg.get('terminus_clear_km', 2.0)))
+            cut = cut_road_stations(osm_x, stations, ends, region_geom,
+                                    match_km=float(ext_cfg.get('cut_road_match_km', 10.0)),
+                                    max_km=max_km)
+            stations += cut
     stats = attach_hpms(stations, config, network_path, converter)
     stats['n_crossing_links'] = len(raw)
     stats['n_termini'] = len(termini)
+    stats['n_cut_road_stations'] = len(cut)
+    stats['cut_road_stations'] = [f"{s.name} {s.direction} {s.link_id}" for s in cut]
     by_class: Dict[str, int] = {}
     for s in stations:
         by_class[s.road_class] = by_class.get(s.road_class, 0) + 1
