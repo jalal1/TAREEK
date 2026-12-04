@@ -304,7 +304,7 @@ the browser. You do not have to download anything.
 | Seattle, WA (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/seattle-20261202/report.html) |
 | Portland, OR (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/portland-20261201/report.html) |
 | Denver, CO (5 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/denver-20261201/report.html) |
-| Phoenix, AZ (1 county) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/phoenix-20261203/report.html) |
+| Phoenix, AZ (1 county) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/phoenix-20261204/report.html) |
 | Houston, TX (3 counties) | [NHTS survey](https://jalal1.github.io/TAREEK-Examples/houston-20261202/report.html) |
 
 All runs start from the same parameter set. Some regions then get their own demand knobs

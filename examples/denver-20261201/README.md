@@ -148,26 +148,28 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **55 directional counts** (1,320
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 55 directional counts, total 0.860, CV 0.338.
+
+Simulated against observed link volumes at **46 directional counts** (1,104
 station-hours). Values are MATSim's count comparison, the average of iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **0.860** | 1.0 ± 0.10 | LOW |
-| Volume level (interquartile mean) | 0.827 | 1.0 ± 0.10 | LOW |
-| Per-station ratio CV | 0.338 | < 0.35 | PASS |
-| Correlation (sim vs obs) | 0.913 | > 0.85 | PASS |
-| % hourly counts with GEH < 5 | 24.1% | > 85% | CHECK |
-| MAE / RMSE | 480 / 728 veh/h | | |
+| **Overall volume (sim/obs)** | **0.785** | 1.0 ± 0.10 | LOW |
+| Volume level (interquartile mean) | 0.785 | 1.0 ± 0.10 | LOW |
+| Per-station ratio CV | 0.280 | < 0.35 | PASS |
+| Correlation (sim vs obs) | 0.890 | > 0.85 | PASS |
+| % hourly counts with GEH < 5 | 23.9% | > 85% | CHECK |
+| MAE / RMSE | 612 / 986 veh/h | | |
 
 ### Time of day
 
 | Block | Hours | Sim/obs |
 |-------|-------|----:|
-| Night | 0–3 | 0.27 |
-| Morning | 4–9 | 0.83 |
-| Midday | 10–17 | 0.89 |
-| Evening | 18–23 | 0.90 |
+| Night | 0–3 | 0.22 |
+| Morning | 4–9 | 0.76 |
+| Midday | 10–17 | 0.81 |
+| Evening | 18–23 | 0.81 |
 
 The day shape is good (morning, midday and evening within 0.83-0.90) and the spread
 between the stations is small (CV 0.34). The level is 14% low, the same direction as
@@ -192,11 +194,15 @@ Chicago with the shared parameters. The night is low, as in all regions.
 | ![Station ratios](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/station_ratio_dotplot.png) | ![Hourly error](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/hourly_relative_error_box.png) |
 | Sim/obs ratio per station, sorted | Signed relative error per hour, all stations |
 
-- 9 of the 55 counts are above 1.1, 12 are between 0.9 and 1.1, and 34 are below 0.9.
-- The lowest and the highest counts are both on freeway stations that Tareek splits over
-  parallel roadways (`-p2`, `-p3`; for example station `000511`: 0.36 on the main
-  roadway, 1.39 and 0.23 on two parallel parts). The split of the count between the
-  parts is uncertain.
+- 4 of the 46 counts are above 1.1, 9 are between 0.9 and 1.1, and 33 are below 0.9.
+- **The count set changed on 2026-12-03.** Six freeway counts were split over parallel
+  links (`-p2`, `-p3`), but each count fits on one roadway, so they are no longer split
+  (for example `000511`: 0.36 on the main roadway, 1.39 and 0.23 on two parallel parts;
+  now 0.39). Two counts of a part of the roadway (US 85 `103684`, 2 counted lanes on a 4- to
+  5-lane link) are not used. Before: 55 count directions, total 0.860, CV 0.338. The
+  level is now even and low (0.79). One count fits worse now: `000503` (0.93 with the
+  split, 0.35 on the matched link alone); its matched link is probably not the counted
+  roadway.
 - More figures are in [`evaluation/`](https://github.com/jalal1/TAREEK-Examples/tree/main/denver-20261201/evaluation/). The full set, with captions, is in
   [`report.html`](https://jalal1.github.io/TAREEK-Examples/denver-20261201/report.html).
 
@@ -235,71 +241,58 @@ it at full size.
 <tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000108_3_linkid_85308.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000108_3_linkid_85308.png" width="100%"></a><br><sub>CO 000108 dir3 (link 85308)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000108_7_linkid_290331.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000108_7_linkid_290331.png" width="100%"></a><br><sub>CO 000108 dir7 (link 290331)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503-p2_7_linkid_42886.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503-p2_7_linkid_42886.png" width="100%"></a><br><sub>CO 000503-p2 dir7 (link 42886)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503_3_linkid_323494.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503_3_linkid_323494.png" width="100%"></a><br><sub>CO 000503 dir3 (link 323494)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503_7_linkid_43058.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503_7_linkid_43058.png" width="100%"></a><br><sub>CO 000503 dir7 (link 43058)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503_7_linkid_43058.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000503_7_linkid_43058.png" width="100%"></a><br><sub>CO 000503 dir7 (link 43058)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000504_3_linkid_63879.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000504_3_linkid_63879.png" width="100%"></a><br><sub>CO 000504 dir3 (link 63879)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000504_7_linkid_63880.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000504_7_linkid_63880.png" width="100%"></a><br><sub>CO 000504 dir7 (link 63880)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000506_1_linkid_325856.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000506_1_linkid_325856.png" width="100%"></a><br><sub>CO 000506 dir1 (link 325856)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000506_5_linkid_326426.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000506_5_linkid_326426.png" width="100%"></a><br><sub>CO 000506 dir5 (link 326426)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000506_5_linkid_326426.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000506_5_linkid_326426.png" width="100%"></a><br><sub>CO 000506 dir5 (link 326426)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000510_3_linkid_3902.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000510_3_linkid_3902.png" width="100%"></a><br><sub>CO 000510 dir3 (link 3902)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000510_7_linkid_245206.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000510_7_linkid_245206.png" width="100%"></a><br><sub>CO 000510 dir7 (link 245206)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511-p2_7_linkid_149221.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511-p2_7_linkid_149221.png" width="100%"></a><br><sub>CO 000511-p2 dir7 (link 149221)</sub></td>
-</tr>
-<tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511-p3_7_linkid_330311.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511-p3_7_linkid_330311.png" width="100%"></a><br><sub>CO 000511-p3 dir7 (link 330311)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511_3_linkid_200209.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511_3_linkid_200209.png" width="100%"></a><br><sub>CO 000511 dir3 (link 200209)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511_7_linkid_75950.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000511_7_linkid_75950.png" width="100%"></a><br><sub>CO 000511 dir7 (link 75950)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000512_3_linkid_222011.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000512_3_linkid_222011.png" width="100%"></a><br><sub>CO 000512 dir3 (link 222011)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000512_3_linkid_222011.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000512_3_linkid_222011.png" width="100%"></a><br><sub>CO 000512 dir3 (link 222011)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000512_7_linkid_388835.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000512_7_linkid_388835.png" width="100%"></a><br><sub>CO 000512 dir7 (link 388835)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000661_1_linkid_346581.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000661_1_linkid_346581.png" width="100%"></a><br><sub>CO 000661 dir1 (link 346581)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000661_5_linkid_58380.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_000661_5_linkid_58380.png" width="100%"></a><br><sub>CO 000661 dir5 (link 58380)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100331_3_linkid_10466.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100331_3_linkid_10466.png" width="100%"></a><br><sub>CO 100331 dir3 (link 10466)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100331_3_linkid_10466.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100331_3_linkid_10466.png" width="100%"></a><br><sub>CO 100331 dir3 (link 10466)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100331_7_linkid_130260.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100331_7_linkid_130260.png" width="100%"></a><br><sub>CO 100331 dir7 (link 130260)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100990_1_linkid_21398.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100990_1_linkid_21398.png" width="100%"></a><br><sub>CO 100990 dir1 (link 21398)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100990_5_linkid_150613.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_100990_5_linkid_150613.png" width="100%"></a><br><sub>CO 100990 dir5 (link 150613)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018-p2_1_linkid_110363.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018-p2_1_linkid_110363.png" width="100%"></a><br><sub>CO 101018-p2 dir1 (link 110363)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018-p2_5_linkid_76395.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018-p2_5_linkid_76395.png" width="100%"></a><br><sub>CO 101018-p2 dir5 (link 76395)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018_1_linkid_334250.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018_1_linkid_334250.png" width="100%"></a><br><sub>CO 101018 dir1 (link 334250)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018_5_linkid_333858.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101018_5_linkid_333858.png" width="100%"></a><br><sub>CO 101018 dir5 (link 333858)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101702_3_linkid_173728.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101702_3_linkid_173728.png" width="100%"></a><br><sub>CO 101702 dir3 (link 173728)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101702_7_linkid_173729.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_101702_7_linkid_173729.png" width="100%"></a><br><sub>CO 101702 dir7 (link 173729)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078-p2_3_linkid_256274.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078-p2_3_linkid_256274.png" width="100%"></a><br><sub>CO 103078-p2 dir3 (link 256274)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078-p2_7_linkid_256264.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078-p2_7_linkid_256264.png" width="100%"></a><br><sub>CO 103078-p2 dir7 (link 256264)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078_3_linkid_190899.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078_3_linkid_190899.png" width="100%"></a><br><sub>CO 103078 dir3 (link 190899)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078_3_linkid_190899.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078_3_linkid_190899.png" width="100%"></a><br><sub>CO 103078 dir3 (link 190899)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078_7_linkid_343403.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103078_7_linkid_343403.png" width="100%"></a><br><sub>CO 103078 dir7 (link 343403)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103380_3_linkid_234577.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103380_3_linkid_234577.png" width="100%"></a><br><sub>CO 103380 dir3 (link 234577)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103380_7_linkid_391324.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103380_7_linkid_391324.png" width="100%"></a><br><sub>CO 103380 dir7 (link 391324)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103387_3_linkid_213569.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103387_3_linkid_213569.png" width="100%"></a><br><sub>CO 103387 dir3 (link 213569)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103387_3_linkid_213569.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103387_3_linkid_213569.png" width="100%"></a><br><sub>CO 103387 dir3 (link 213569)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103387_7_linkid_53512.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103387_7_linkid_53512.png" width="100%"></a><br><sub>CO 103387 dir7 (link 53512)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103608_1_linkid_390263.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103608_1_linkid_390263.png" width="100%"></a><br><sub>CO 103608 dir1 (link 390263)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103608_5_linkid_34444.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103608_5_linkid_34444.png" width="100%"></a><br><sub>CO 103608 dir5 (link 34444)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103684_1_linkid_342942.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103684_1_linkid_342942.png" width="100%"></a><br><sub>CO 103684 dir1 (link 342942)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103684_5_linkid_334337.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103684_5_linkid_334337.png" width="100%"></a><br><sub>CO 103684 dir5 (link 334337)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103926_1_linkid_139081.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103926_1_linkid_139081.png" width="100%"></a><br><sub>CO 103926 dir1 (link 139081)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103926_5_linkid_139082.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_103926_5_linkid_139082.png" width="100%"></a><br><sub>CO 103926 dir5 (link 139082)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_104376_1_linkid_305155.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_104376_1_linkid_305155.png" width="100%"></a><br><sub>CO 104376 dir1 (link 305155)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_104376_5_linkid_176586.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_104376_5_linkid_176586.png" width="100%"></a><br><sub>CO 104376 dir5 (link 176586)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_104376_5_linkid_176586.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_104376_5_linkid_176586.png" width="100%"></a><br><sub>CO 104376 dir5 (link 176586)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_105029_1_linkid_219391.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_105029_1_linkid_219391.png" width="100%"></a><br><sub>CO 105029 dir1 (link 219391)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_105029_5_linkid_342672.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/denver-20261201/evaluation/device_reports/device_FHA_08_105029_5_linkid_342672.png" width="100%"></a><br><sub>CO 105029 dir5 (link 342672)</sub></td>
 </tr>

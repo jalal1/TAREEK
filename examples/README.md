@@ -9,7 +9,7 @@ them. Each README has a link to the full results at the top.
 
 | Region | Date | Full results |
 |--------|------|--------------|
-| [Phoenix, AZ](phoenix-20261203/) | 2026-12-03 | [phoenix-20261203](https://github.com/jalal1/TAREEK-Examples/tree/main/phoenix-20261203) |
+| [Phoenix, AZ](phoenix-20261204/) | 2026-12-04 | [phoenix-20261204](https://github.com/jalal1/TAREEK-Examples/tree/main/phoenix-20261204) |
 | [Houston, TX](houston-20261202/) | 2026-12-02 | [houston-20261202](https://github.com/jalal1/TAREEK-Examples/tree/main/houston-20261202) |
 | [Washington, DC-MD-VA](washingtondc-20261202/) | 2026-12-02 | [washingtondc-20261202](https://github.com/jalal1/TAREEK-Examples/tree/main/washingtondc-20261202) |
 | [Los Angeles, CA](losangeles-20261202/) | 2026-12-02 | [losangeles-20261202](https://github.com/jalal1/TAREEK-Examples/tree/main/losangeles-20261202) |

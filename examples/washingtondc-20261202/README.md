@@ -150,27 +150,29 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **50 directional counts** (33 physical
-stations, 1,200 station-hours). Values are MATSim's count comparison, the average of
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 50 directional counts, total 1.213, CV 0.951.
+
+Simulated against observed link volumes at **42 directional counts** (28 physical
+stations, 1,008 station-hours). Values are MATSim's count comparison, the average of
 iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **1.213** | 1.0 ± 0.10 | HIGH (express-lane counts, see below) |
-| Volume level (interquartile mean) | 1.083 | 1.0 ± 0.10 | OK |
-| Per-station ratio CV | 0.951 | < 0.35 | CHECK |
-| Correlation (sim vs obs) | 0.738 | > 0.85 | CHECK |
-| % hourly counts with GEH < 5 | 22.8% | > 85% | CHECK |
-| MAE / RMSE | 818 / 1,371 veh/h | | |
+| **Overall volume (sim/obs)** | **0.916** | 1.0 ± 0.10 | PASS |
+| Volume level (interquartile mean) | 0.911 | 1.0 ± 0.10 | PASS |
+| Per-station ratio CV | 0.756 | < 0.35 | CHECK |
+| Correlation (sim vs obs) | 0.849 | > 0.85 | CHECK |
+| % hourly counts with GEH < 5 | 25.7% | > 85% | CHECK |
+| MAE / RMSE | 674 / 1,028 veh/h | | |
 
 ### Time of day
 
 | Block | Hours | Sim/obs |
 |-------|-------|----:|
-| Night | 0–3 | 0.32 |
-| Morning | 4–9 | 1.10 |
-| Midday | 10–17 | 1.30 |
-| Evening | 18–23 | 1.26 |
+| Night | 0–3 | 0.20 |
+| Morning | 4–9 | 0.86 |
+| Midday | 10–17 | 1.00 |
+| Evening | 18–23 | 0.91 |
 
 ### Demand against the survey (NHTS 2022)
 
@@ -191,20 +193,17 @@ iterations 1-10.
 | ![Station ratios](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/station_ratio_dotplot.png) | ![Hourly error](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/hourly_relative_error_box.png) |
 | Sim/obs ratio per station, sorted | Signed relative error per hour, all stations |
 
-- 19 of the 50 counts are above 1.1, 13 are between 0.9 and 1.1, and 18 are below 0.9.
-  The middle 80% of the counts are between 0.65 and 4.17.
-- **The Virginia express-lane counts make most of the excess.** Stations `199760` and
-  `199750` on I-95 / I-395 and `090272` on I-495 count 6,000 to 28,000 vehicles per day
-  in each direction. This is the size of the Express Lanes, not of the general lanes.
-  Tareek matches them to the 3- and 4-lane general lanes, which get 2 to 12 times the
-  count. These 9 count directions hold more than all the excess of the region.
-- Without these 9 count directions, the total is 0.98 (morning 0.92, midday 1.07,
-  evening 0.98). Without the two stations near Silver Spring (`S30012`, `S30013`,
-  ×4.8 and ×4.3 on a short link at the DC–Maryland line) too, the total is 0.94 and the
-  spread falls from 1.20 to 0.42 (calculated in the same way from
-  `volume_comparison.csv`).
-- Count matching of express-lane and ramp stations to the main roadway is an open
-  problem. It is also in the Seattle and Atlanta examples.
+- 9 of the 42 counts are above 1.1, 13 are between 0.9 and 1.1, and 20 are below 0.9.
+  The middle 80% of the counts are between 0.62 and 1.54.
+- **The count set changed on 2026-12-03.** The reversible I-95 / I-395 Express Lanes
+  counts (`199760`, `199750`) are zero for 6 to 9 hours of the day in each direction. The
+  network has these lanes in one fixed direction for the whole day, so no link can give
+  such a count; they are not used now. Three counts of a part of the roadway (`782894`,
+  1 lane, and `090139` / `090141`, 2 lanes, near the Springfield Interchange) on the 4-lane
+  main roadway are not used either. `090272` is now on the I-395 general lanes (0.69).
+  Before these changes, these 9 count directions were at 2 to 12 times their count.
+- The highest counts now are the two stations near Silver Spring (`S30012`, `S30013`,
+  ×4.8 and ×4.3 on a short link at the DC–Maryland line) and `S30029` (×2.8).
 - More figures are in [`evaluation/`](https://github.com/jalal1/TAREEK-Examples/tree/main/washingtondc-20261202/evaluation/). The full set, with captions, is in
   [`report.html`](https://jalal1.github.io/TAREEK-Examples/washingtondc-20261202/report.html).
 
@@ -259,40 +258,34 @@ it at full size.
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090106_3_linkid_378324.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090106_3_linkid_378324.png" width="100%"></a><br><sub>VA 090106 dir3 (link 378324)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090138_1_linkid_480467.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090138_1_linkid_480467.png" width="100%"></a><br><sub>VA 090138 dir1 (link 480467)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090170_1_linkid_158380.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090170_1_linkid_158380.png" width="100%"></a><br><sub>VA 090170 dir1 (link 158380)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090170_5_linkid_158379.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090170_5_linkid_158379.png" width="100%"></a><br><sub>VA 090170 dir5 (link 158379)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090176_1_linkid_110169.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090176_1_linkid_110169.png" width="100%"></a><br><sub>VA 090176 dir1 (link 110169)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090176_5_linkid_469038.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090176_5_linkid_469038.png" width="100%"></a><br><sub>VA 090176 dir5 (link 469038)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090176_5_linkid_469038.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090176_5_linkid_469038.png" width="100%"></a><br><sub>VA 090176 dir5 (link 469038)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090240_3_linkid_47047.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090240_3_linkid_47047.png" width="100%"></a><br><sub>VA 090240 dir3 (link 47047)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090240_7_linkid_22366.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090240_7_linkid_22366.png" width="100%"></a><br><sub>VA 090240 dir7 (link 22366)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190029_7_linkid_363860.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190029_7_linkid_363860.png" width="100%"></a><br><sub>VA 190029 dir7 (link 363860)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190072_5_linkid_255955.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190072_5_linkid_255955.png" width="100%"></a><br><sub>VA 190072 dir5 (link 255955)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090272_1_linkid_56780.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_090272_1_linkid_56780.png" width="100%"></a><br><sub>VA 090272 dir1 (link 56780)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190029_7_linkid_363860.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190029_7_linkid_363860.png" width="100%"></a><br><sub>VA 190029 dir7 (link 363860)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190057_5_linkid_398336.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190057_5_linkid_398336.png" width="100%"></a><br><sub>VA 190057 dir5 (link 398336)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190072_5_linkid_255955.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190072_5_linkid_255955.png" width="100%"></a><br><sub>VA 190072 dir5 (link 255955)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190073_5_linkid_281171.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190073_5_linkid_281171.png" width="100%"></a><br><sub>VA 190073 dir5 (link 281171)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190086_3_linkid_377951.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190086_3_linkid_377951.png" width="100%"></a><br><sub>VA 190086 dir3 (link 377951)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190086_7_linkid_467028.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190086_7_linkid_467028.png" width="100%"></a><br><sub>VA 190086 dir7 (link 467028)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190092_1_linkid_57123.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190092_1_linkid_57123.png" width="100%"></a><br><sub>VA 190092 dir1 (link 57123)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190092_5_linkid_281964.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190092_5_linkid_281964.png" width="100%"></a><br><sub>VA 190092 dir5 (link 281964)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190092_5_linkid_281964.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190092_5_linkid_281964.png" width="100%"></a><br><sub>VA 190092 dir5 (link 281964)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190096_3_linkid_475745.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190096_3_linkid_475745.png" width="100%"></a><br><sub>VA 190096 dir3 (link 475745)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190096_7_linkid_138238.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190096_7_linkid_138238.png" width="100%"></a><br><sub>VA 190096 dir7 (link 138238)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190097_3_linkid_364936.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190097_3_linkid_364936.png" width="100%"></a><br><sub>VA 190097 dir3 (link 364936)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190097_7_linkid_432025.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_190097_7_linkid_432025.png" width="100%"></a><br><sub>VA 190097 dir7 (link 432025)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750-p2_1_linkid_72051.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750-p2_1_linkid_72051.png" width="100%"></a><br><sub>VA 199750-p2 dir1 (link 72051)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750-p2_5_linkid_50514.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750-p2_5_linkid_50514.png" width="100%"></a><br><sub>VA 199750-p2 dir5 (link 50514)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750_1_linkid_281152.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750_1_linkid_281152.png" width="100%"></a><br><sub>VA 199750 dir1 (link 281152)</sub></td>
-</tr>
-<tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750_5_linkid_33382.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199750_5_linkid_33382.png" width="100%"></a><br><sub>VA 199750 dir5 (link 33382)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199760-p2_1_linkid_293816.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199760-p2_1_linkid_293816.png" width="100%"></a><br><sub>VA 199760-p2 dir1 (link 293816)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199760_1_linkid_33385.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199760_1_linkid_33385.png" width="100%"></a><br><sub>VA 199760 dir1 (link 33385)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199760_5_linkid_292083.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_199760_5_linkid_292083.png" width="100%"></a><br><sub>VA 199760 dir5 (link 292083)</sub></td>
 </tr>
 <tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_401624_1_linkid_476909.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/washingtondc-20261202/evaluation/device_reports/device_FHA_51_401624_1_linkid_476909.png" width="100%"></a><br><sub>VA 401624 dir1 (link 476909)</sub></td>

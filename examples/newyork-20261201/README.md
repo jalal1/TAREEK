@@ -154,17 +154,19 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **50 directional counts** (1,200
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 50 directional counts, total 1.045, CV 0.539.
+
+Simulated against observed link volumes at **42 directional counts** (1,008
 station-hours). Values are MATSim's count comparison, the average of iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **1.045** | 1.0 ± 0.10 | PASS |
-| Volume level (interquartile mean) | 1.010 | 1.0 ± 0.10 | PASS |
-| Per-station ratio CV | 0.539 | < 0.35 | CHECK |
-| Correlation (sim vs obs) | 0.719 | > 0.85 | CHECK |
-| % hourly counts with GEH < 5 | 17.3% | > 85% | CHECK |
-| MAE / RMSE | 829 / 1,178 veh/h | | |
+| **Overall volume (sim/obs)** | **1.016** | 1.0 ± 0.10 | PASS |
+| Volume level (interquartile mean) | 0.975 | 1.0 ± 0.10 | PASS |
+| Per-station ratio CV | 0.558 | < 0.35 | CHECK |
+| Correlation (sim vs obs) | 0.758 | > 0.85 | CHECK |
+| % hourly counts with GEH < 5 | 17.4% | > 85% | CHECK |
+| MAE / RMSE | 853 / 1,142 veh/h | | |
 
 ### Against the run of 2026-10-06
 
@@ -227,7 +229,11 @@ The survey reference is the national NHTS, not New York.
 | ![Station ratios](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/station_ratio_dotplot.png) | ![Hourly error](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/hourly_relative_error_box.png) |
 | Sim/obs ratio per station, sorted | Signed relative error per hour, all stations |
 
-- 21 of the 50 counts are above 1.1, 5 are between 0.9 and 1.1, and 24 are below 0.9.
+- 17 of the 42 counts are above 1.1, 4 are between 0.9 and 1.1, and 21 are below 0.9.
+- **The count set changed on 2026-12-03.** Three counts on ramp links (`0001CX`/`0001CL`,
+  Executive Drive, and `E02132`) are not used now, and four freeway counts are no longer
+  split over a parallel road (NJ-3 `00003R` with Rutherford Avenue, `0080DL`). Before: 50
+  count directions, total 1.045, CV 0.539.
 - More figures are in [`evaluation/`](https://github.com/jalal1/TAREEK-Examples/tree/main/newyork-20261201/evaluation/). The full set, with captions, is in
   [`report.html`](https://jalal1.github.io/TAREEK-Examples/newyork-20261201/report.html).
 
@@ -253,72 +259,65 @@ it at full size.
 <table>
 <tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000017_5_linkid_315260.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000017_5_linkid_315260.png" width="100%"></a><br><sub>NJ 000017 dir5 (link 315260)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R-p2_3_linkid_598889.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R-p2_3_linkid_598889.png" width="100%"></a><br><sub>NJ 00003R-p2 dir3 (link 598889)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R-p2_7_linkid_598890.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R-p2_7_linkid_598890.png" width="100%"></a><br><sub>NJ 00003R-p2 dir7 (link 598890)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R_3_linkid_33938.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R_3_linkid_33938.png" width="100%"></a><br><sub>NJ 00003R dir3 (link 33938)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R_7_linkid_730001.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00003R_7_linkid_730001.png" width="100%"></a><br><sub>NJ 00003R dir7 (link 730001)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000139_3_linkid_7056.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000139_3_linkid_7056.png" width="100%"></a><br><sub>NJ 000139 dir3 (link 7056)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000139_7_linkid_51738.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000139_7_linkid_51738.png" width="100%"></a><br><sub>NJ 000139 dir7 (link 51738)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00017B_1_linkid_609861.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00017B_1_linkid_609861.png" width="100%"></a><br><sub>NJ 00017B dir1 (link 609861)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00017B_5_linkid_609882.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00017B_5_linkid_609882.png" width="100%"></a><br><sub>NJ 00017B dir5 (link 609882)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000208_1_linkid_100972.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000208_1_linkid_100972.png" width="100%"></a><br><sub>NJ 000208 dir1 (link 100972)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000208_5_linkid_580109.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000208_5_linkid_580109.png" width="100%"></a><br><sub>NJ 000208 dir5 (link 580109)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00022C_3_linkid_78074.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_00022C_3_linkid_78074.png" width="100%"></a><br><sub>NJ 00022C dir3 (link 78074)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000280_7_linkid_564920.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000280_7_linkid_564920.png" width="100%"></a><br><sub>NJ 000280 dir7 (link 564920)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000287_1_linkid_566410.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000287_1_linkid_566410.png" width="100%"></a><br><sub>NJ 000287 dir1 (link 566410)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000287_5_linkid_566715.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000287_5_linkid_566715.png" width="100%"></a><br><sub>NJ 000287 dir5 (link 566715)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL-p2_3_linkid_184746.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL-p2_3_linkid_184746.png" width="100%"></a><br><sub>NJ 0080DL-p2 dir3 (link 184746)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL-p2_7_linkid_132973.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL-p2_7_linkid_132973.png" width="100%"></a><br><sub>NJ 0080DL-p2 dir7 (link 132973)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000287_5_linkid_566715.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_000287_5_linkid_566715.png" width="100%"></a><br><sub>NJ 000287 dir5 (link 566715)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL_3_linkid_488795.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL_3_linkid_488795.png" width="100%"></a><br><sub>NJ 0080DL dir3 (link 488795)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL_7_linkid_253124.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_0080DL_7_linkid_253124.png" width="100%"></a><br><sub>NJ 0080DL dir7 (link 253124)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_E02123_3_linkid_714945.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_E02123_3_linkid_714945.png" width="100%"></a><br><sub>NJ E02123 dir3 (link 714945)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_E02132_3_linkid_226122.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_E02132_3_linkid_226122.png" width="100%"></a><br><sub>NJ E02132 dir3 (link 226122)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_E03123_3_linkid_262261.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_E03123_3_linkid_262261.png" width="100%"></a><br><sub>NJ E03123 dir3 (link 262261)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N00440_1_linkid_730028.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N00440_1_linkid_730028.png" width="100%"></a><br><sub>NJ N00440 dir1 (link 730028)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N02120_1_linkid_172626.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N02120_1_linkid_172626.png" width="100%"></a><br><sub>NJ N02120 dir1 (link 172626)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N02131_1_linkid_18991.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N02131_1_linkid_18991.png" width="100%"></a><br><sub>NJ N02131 dir1 (link 18991)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N02131_1_linkid_18991.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N02131_1_linkid_18991.png" width="100%"></a><br><sub>NJ N02131 dir1 (link 18991)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N03121_1_linkid_370725.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_N03121_1_linkid_370725.png" width="100%"></a><br><sub>NJ N03121 dir1 (link 370725)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S00440_5_linkid_494174.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S00440_5_linkid_494174.png" width="100%"></a><br><sub>NJ S00440 dir5 (link 494174)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S02120_5_linkid_559164.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S02120_5_linkid_559164.png" width="100%"></a><br><sub>NJ S02120 dir5 (link 559164)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S02131_5_linkid_480549.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S02131_5_linkid_480549.png" width="100%"></a><br><sub>NJ S02131 dir5 (link 480549)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S02131_5_linkid_480549.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S02131_5_linkid_480549.png" width="100%"></a><br><sub>NJ S02131 dir5 (link 480549)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S03121_5_linkid_370726.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_S03121_5_linkid_370726.png" width="100%"></a><br><sub>NJ S03121 dir5 (link 370726)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_W02123_7_linkid_714948.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_W02123_7_linkid_714948.png" width="100%"></a><br><sub>NJ W02123 dir7 (link 714948)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_W03123_7_linkid_750933.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_34_W03123_7_linkid_750933.png" width="100%"></a><br><sub>NJ W03123 dir7 (link 750933)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000180_1_linkid_541118.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000180_1_linkid_541118.png" width="100%"></a><br><sub>NY 000180 dir1 (link 541118)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000180_1_linkid_541118.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000180_1_linkid_541118.png" width="100%"></a><br><sub>NY 000180 dir1 (link 541118)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000180_5_linkid_520820.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000180_5_linkid_520820.png" width="100%"></a><br><sub>NY 000180 dir5 (link 520820)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000191_1_linkid_493574.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000191_1_linkid_493574.png" width="100%"></a><br><sub>NY 000191 dir1 (link 493574)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000191_5_linkid_359139.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000191_5_linkid_359139.png" width="100%"></a><br><sub>NY 000191 dir5 (link 359139)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000299_3_linkid_258274.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000299_3_linkid_258274.png" width="100%"></a><br><sub>NY 000299 dir3 (link 258274)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000299_3_linkid_258274.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000299_3_linkid_258274.png" width="100%"></a><br><sub>NY 000299 dir3 (link 258274)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000299_7_linkid_706213.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000299_7_linkid_706213.png" width="100%"></a><br><sub>NY 000299 dir7 (link 706213)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000580_3_linkid_300434.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000580_3_linkid_300434.png" width="100%"></a><br><sub>NY 000580 dir3 (link 300434)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000580_7_linkid_225872.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000580_7_linkid_225872.png" width="100%"></a><br><sub>NY 000580 dir7 (link 225872)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000581_1_linkid_26932.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000581_1_linkid_26932.png" width="100%"></a><br><sub>NY 000581 dir1 (link 26932)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000581_1_linkid_26932.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000581_1_linkid_26932.png" width="100%"></a><br><sub>NY 000581 dir1 (link 26932)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000581_5_linkid_476650.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000581_5_linkid_476650.png" width="100%"></a><br><sub>NY 000581 dir5 (link 476650)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000597_3_linkid_584262.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000597_3_linkid_584262.png" width="100%"></a><br><sub>NY 000597 dir3 (link 584262)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000598_1_linkid_169791.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000598_1_linkid_169791.png" width="100%"></a><br><sub>NY 000598 dir1 (link 169791)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000598_5_linkid_332954.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000598_5_linkid_332954.png" width="100%"></a><br><sub>NY 000598 dir5 (link 332954)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000598_5_linkid_332954.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000598_5_linkid_332954.png" width="100%"></a><br><sub>NY 000598 dir5 (link 332954)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000640_1_linkid_497064.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000640_1_linkid_497064.png" width="100%"></a><br><sub>NY 000640 dir1 (link 497064)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000640_5_linkid_497071.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/newyork-20261201/evaluation/device_reports/device_FHA_36_000640_5_linkid_497071.png" width="100%"></a><br><sub>NY 000640 dir5 (link 497071)</sub></td>
 </tr>

@@ -152,17 +152,19 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **138 directional counts** (3,312
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 138 directional counts, total 0.882, CV 0.303.
+
+Simulated against observed link volumes at **136 directional counts** (3,264
 station-hours). Values are MATSim's count comparison, the average of iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **0.882** | 1.0 ± 0.10 | CHECK |
-| Volume level (interquartile mean) | 0.848 | 1.0 ± 0.10 | CHECK |
-| Per-station ratio CV | 0.303 | < 0.35 | PASS |
-| Correlation (sim vs obs) | 0.930 | > 0.85 | PASS |
-| % hourly counts with GEH < 5 | 28.9% | > 85% | CHECK |
-| MAE / RMSE | 386 / 582 veh/h | | |
+| **Overall volume (sim/obs)** | **0.878** | 1.0 ± 0.10 | LOW |
+| Volume level (interquartile mean) | 0.851 | 1.0 ± 0.10 | LOW |
+| Per-station ratio CV | 0.286 | < 0.35 | PASS |
+| Correlation (sim vs obs) | 0.935 | > 0.85 | PASS |
+| % hourly counts with GEH < 5 | 29.5% | > 85% | CHECK |
+| MAE / RMSE | 379 / 569 veh/h | | |
 
 ### Against the previous example
 
@@ -386,64 +388,60 @@ it at full size.
 <tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011280_1_linkid_24580.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011280_1_linkid_24580.png" width="100%"></a><br><sub>MN 011280 dir1 (link 24580)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011280_5_linkid_58875.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011280_5_linkid_58875.png" width="100%"></a><br><sub>MN 011280 dir5 (link 58875)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283-p2_7_linkid_314520.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283-p2_7_linkid_314520.png" width="100%"></a><br><sub>MN 011283-p2 dir7 (link 314520)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283_3_linkid_102956.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283_3_linkid_102956.png" width="100%"></a><br><sub>MN 011283 dir3 (link 102956)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283_7_linkid_500467.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283_7_linkid_500467.png" width="100%"></a><br><sub>MN 011283 dir7 (link 500467)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283_7_linkid_500467.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011283_7_linkid_500467.png" width="100%"></a><br><sub>MN 011283 dir7 (link 500467)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011338_3_linkid_303952.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011338_3_linkid_303952.png" width="100%"></a><br><sub>MN 011338 dir3 (link 303952)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011338_7_linkid_331287.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011338_7_linkid_331287.png" width="100%"></a><br><sub>MN 011338 dir7 (link 331287)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011464_1_linkid_605591.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011464_1_linkid_605591.png" width="100%"></a><br><sub>MN 011464 dir1 (link 605591)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011464_5_linkid_92471.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011464_5_linkid_92471.png" width="100%"></a><br><sub>MN 011464 dir5 (link 92471)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011464_5_linkid_92471.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011464_5_linkid_92471.png" width="100%"></a><br><sub>MN 011464 dir5 (link 92471)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011510_1_linkid_21307.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011510_1_linkid_21307.png" width="100%"></a><br><sub>MN 011510 dir1 (link 21307)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011510_5_linkid_331807.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011510_5_linkid_331807.png" width="100%"></a><br><sub>MN 011510 dir5 (link 331807)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011516_1_linkid_397091.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011516_1_linkid_397091.png" width="100%"></a><br><sub>MN 011516 dir1 (link 397091)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011516_5_linkid_558831.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011516_5_linkid_558831.png" width="100%"></a><br><sub>MN 011516 dir5 (link 558831)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011516_5_linkid_558831.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011516_5_linkid_558831.png" width="100%"></a><br><sub>MN 011516 dir5 (link 558831)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011517_1_linkid_466434.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011517_1_linkid_466434.png" width="100%"></a><br><sub>MN 011517 dir1 (link 466434)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011517_5_linkid_109829.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011517_5_linkid_109829.png" width="100%"></a><br><sub>MN 011517 dir5 (link 109829)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011726-p2_7_linkid_20661.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011726-p2_7_linkid_20661.png" width="100%"></a><br><sub>MN 011726-p2 dir7 (link 20661)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011726_3_linkid_460281.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011726_3_linkid_460281.png" width="100%"></a><br><sub>MN 011726 dir3 (link 460281)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011726_7_linkid_460280.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011726_7_linkid_460280.png" width="100%"></a><br><sub>MN 011726 dir7 (link 460280)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011747_3_linkid_194060.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011747_3_linkid_194060.png" width="100%"></a><br><sub>MN 011747 dir3 (link 194060)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011747_7_linkid_592946.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011747_7_linkid_592946.png" width="100%"></a><br><sub>MN 011747 dir7 (link 592946)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011749_3_linkid_274038.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011749_3_linkid_274038.png" width="100%"></a><br><sub>MN 011749 dir3 (link 274038)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011749_7_linkid_274086.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011749_7_linkid_274086.png" width="100%"></a><br><sub>MN 011749 dir7 (link 274086)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011759_1_linkid_149804.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011759_1_linkid_149804.png" width="100%"></a><br><sub>MN 011759 dir1 (link 149804)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011759_5_linkid_184969.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_011759_5_linkid_184969.png" width="100%"></a><br><sub>MN 011759 dir5 (link 184969)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_042507_3_linkid_481141.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_042507_3_linkid_481141.png" width="100%"></a><br><sub>MN 042507 dir3 (link 481141)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_042507_7_linkid_480537.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_27_042507_7_linkid_480537.png" width="100%"></a><br><sub>MN 042507 dir7 (link 480537)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_470102_3_linkid_635880.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_470102_3_linkid_635880.png" width="100%"></a><br><sub>WI 470102 dir3 (link 635880)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_470102_7_linkid_635881.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_470102_7_linkid_635881.png" width="100%"></a><br><sub>WI 470102 dir7 (link 635881)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550002_3_linkid_437236.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550002_3_linkid_437236.png" width="100%"></a><br><sub>WI 550002 dir3 (link 437236)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550002_7_linkid_326038.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550002_7_linkid_326038.png" width="100%"></a><br><sub>WI 550002 dir7 (link 326038)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550006_3_linkid_601842.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550006_3_linkid_601842.png" width="100%"></a><br><sub>WI 550006 dir3 (link 601842)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550006_7_linkid_137592.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550006_7_linkid_137592.png" width="100%"></a><br><sub>WI 550006 dir7 (link 137592)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550008_3_linkid_480452.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550008_3_linkid_480452.png" width="100%"></a><br><sub>WI 550008 dir3 (link 480452)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550008_7_linkid_480451.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550008_7_linkid_480451.png" width="100%"></a><br><sub>WI 550008 dir7 (link 480451)</sub></td>
+</tr>
+<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550153_3_linkid_266598.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550153_3_linkid_266598.png" width="100%"></a><br><sub>WI 550153 dir3 (link 266598)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550153_7_linkid_506892.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550153_7_linkid_506892.png" width="100%"></a><br><sub>WI 550153 dir7 (link 506892)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550154_3_linkid_315440.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550154_3_linkid_315440.png" width="100%"></a><br><sub>WI 550154 dir3 (link 315440)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550154_7_linkid_425888.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550154_7_linkid_425888.png" width="100%"></a><br><sub>WI 550154 dir7 (link 425888)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_1_linkid_220380.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_1_linkid_220380.png" width="100%"></a><br><sub>WI 550216 dir1 (link 220380)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_5_linkid_450419.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_5_linkid_450419.png" width="100%"></a><br><sub>WI 550216 dir5 (link 450419)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_1_linkid_220380.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_1_linkid_220380.png" width="100%"></a><br><sub>WI 550216 dir1 (link 220380)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_5_linkid_450419.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550216_5_linkid_450419.png" width="100%"></a><br><sub>WI 550216 dir5 (link 450419)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550880_1_linkid_103381.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550880_1_linkid_103381.png" width="100%"></a><br><sub>WI 550880 dir1 (link 103381)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550880_5_linkid_629789.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/twincities-20261130/evaluation/device_reports/device_FHA_55_550880_5_linkid_629789.png" width="100%"></a><br><sub>WI 550880 dir5 (link 629789)</sub></td>
 </tr>

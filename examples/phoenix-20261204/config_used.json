@@ -654,8 +654,8 @@
     "require_events": true,
     "_require_events_help": "sets writeEventsInterval so tier-2 validation can isolate trucks",
     "vehicle_mix": {
-      "single_unit": 0.5503,
-      "combination": 0.4497
+      "single_unit": 0.5502,
+      "combination": 0.4498
     },
     "pce": {
       "enabled": false,
@@ -679,25 +679,25 @@
     },
     "segment_probs": {
       "worker": {
-        "person_days": 2867.0,
         "other_travel": 0.31555,
-        "commute": 0.52535,
         "travel": 0.84091,
-        "no_travel": 0.15909
+        "no_travel": 0.15909,
+        "commute": 0.52535,
+        "person_days": 2867.0
       },
       "student": {
-        "person_days": 898.0,
         "other_travel": 0.83872,
-        "commute": 0.00164,
         "travel": 0.84036,
-        "no_travel": 0.15964
+        "no_travel": 0.15964,
+        "commute": 0.00164,
+        "person_days": 898.0
       },
       "nonworker_adult": {
-        "person_days": 2544.0,
         "other_travel": 0.59351,
-        "commute": 0.02322,
         "travel": 0.61673,
-        "no_travel": 0.38327
+        "no_travel": 0.38327,
+        "commute": 0.02322,
+        "person_days": 2544.0
       }
     },
     "segment_probs_by_source": {
@@ -727,25 +727,25 @@
     },
     "purpose_mix": {
       "worker": {
-        "Social": 0.31553,
         "Other": 0.10632,
+        "Social": 0.31553,
+        "Dining": 0.15241,
         "Shopping": 0.33905,
-        "School": 0.0867,
-        "Dining": 0.15241
+        "School": 0.0867
       },
       "student": {
-        "Social": 0.06052,
         "Other": 0.01412,
+        "Social": 0.06052,
+        "Dining": 0.00798,
         "Shopping": 0.09711,
-        "School": 0.82028,
-        "Dining": 0.00798
+        "School": 0.82028
       },
       "nonworker_adult": {
-        "Social": 0.22111,
         "Other": 0.13877,
+        "Social": 0.22111,
+        "Dining": 0.13067,
         "Shopping": 0.4248,
-        "School": 0.08465,
-        "Dining": 0.13067
+        "School": 0.08465
       }
     },
     "purpose_rates_per_person_day": {

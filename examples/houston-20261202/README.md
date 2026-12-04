@@ -7,7 +7,7 @@ MATSim 2026.0, the HPMS road data of 2025 and the parameter set of the other exa
 (for example [Denver](../denver-20261201/) and [Seattle](../seattle-20261202/)),
 with one change for Houston: the two demand knobs are **1.45** (Los Angeles, Chicago and
 Phoenix use 1.50; the other examples use 1.15). A first run with the knobs at 1.15 gave a total of 0.743. With 1.45 the total is
-0.863, and the demand is still below the NHTS survey (0.91 trips per person).
+0.863 (0.811 with the count set of 2026-12-03, see below), and the demand is still below the NHTS survey (0.91 trips per person).
 
 - **Experiment ID:** `hou_k145_08_10iter`
 - **Region:** Harris, Fort Bend and Montgomery counties, Texas (`48201`, `48157`, `48339`)
@@ -169,17 +169,19 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **24 directional counts** (9 count sites,
-576 station-hours). Values are MATSim's count comparison, the average of iterations 1-10.
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 24 directional counts, total 0.863, CV 0.50.
+
+Simulated against observed link volumes at **18 directional counts** (9 count sites,
+432 station-hours). Values are MATSim's count comparison, the average of iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **0.863** | 1.0 ± 0.10 | LOW |
-| Volume level (interquartile mean) | 0.828 | 1.0 ± 0.10 | LOW |
-| Per-station ratio CV | 0.485 | < 0.35 | CHECK |
-| Correlation (sim vs obs) | 0.850 | > 0.85 | OK |
-| % hourly counts with GEH < 5 | 7.6% | > 85% | CHECK |
-| MAE / RMSE | 1,107 / 1,433 veh/h | | |
+| **Overall volume (sim/obs)** | **0.811** | 1.0 ± 0.10 | LOW |
+| Volume level (interquartile mean) | 0.812 | 1.0 ± 0.10 | LOW |
+| Per-station ratio CV | 0.292 | < 0.35 | PASS |
+| Correlation (sim vs obs) | 0.827 | > 0.85 | CHECK |
+| % hourly counts with GEH < 5 | 8.6% | > 85% | CHECK |
+| MAE / RMSE | 1,333 / 1,682 veh/h | | |
 
 At iteration 10 alone (from its events) the total is 0.95, and 0.88 without the trucks.
 
@@ -187,10 +189,10 @@ At iteration 10 alone (from its events) the total is 0.95, and 0.88 without the 
 
 | Block | Hours | Sim/obs |
 |-------|-------|----:|
-| Night | 0–3 | 0.19 |
-| Morning | 4–9 | 0.81 |
-| Midday | 10–17 | 0.96 |
-| Evening | 18–23 | 0.83 |
+| Night | 0–3 | 0.17 |
+| Morning | 4–9 | 0.78 |
+| Midday | 10–17 | 0.90 |
+| Evening | 18–23 | 0.77 |
 
 ### Demand against the survey (NHTS 2022)
 
@@ -211,15 +213,15 @@ At iteration 10 alone (from its events) the total is 0.95, and 0.88 without the 
 | ![Station ratios](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/station_ratio_dotplot.png) | ![Hourly error](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/hourly_relative_error_box.png) |
 | Sim/obs ratio per station, sorted | Signed relative error per hour, all stations |
 
-- 5 of the 24 counts are above 1.1, 5 are between 0.9 and 1.1, and 14 are below 0.9.
-  The middle 80% of the counts are between 0.39 and 1.38.
-- **Main lanes against parallel roadways.** Some count sites have a count on the main
-  lanes and a second count on a parallel roadway. At site `S258` the main lanes are at
-  1.50 and 1.68 and the parallel roadway at 0.10 and 0.39; the two together are at 1.12
-  and 1.25. At site `S140`, two parallel roadway counts have the same observed value, so
-  one count is used two times. The cause is the matching of the counts to the links,
-  not the demand. A fix to the matching is planned.
-- **Site `S3` in the north-west** is low on all its counts (0.28-0.48). We did not find
+- 2 of the 18 counts are above 1.1, 4 are between 0.9 and 1.1, and 12 are below 0.9.
+  The middle 80% of the counts are between 0.44 and 1.09.
+- **Main lanes and parallel roadways (changed on 2026-12-03).** The counts of the main
+  lanes were split over the main lanes and a parallel road: frontage roads at `S258`, an
+  HOV lane and the Westpark Tollway at `S140` (both got the same share, so one count
+  looked used two times). These counts fit on the main lanes, so they are no longer
+  split. Now `S258` is at 1.09 and 1.12 and `S140` at 0.79 and 0.93. Before: 24 count
+  directions, total 0.863, CV 0.485.
+- **Site `S3` in the north-west** is low on all its counts (0.38-0.44). We did not find
   the cause yet.
 - **I-10 east of the city (site `A125`)** is at 0.55-0.60. Trucks are 22-25% of the
   simulated volume there.
@@ -249,22 +251,16 @@ it at full size.
 
 <table>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_0000S3-p2_7_linkid_789298.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_0000S3-p2_7_linkid_789298.png" width="100%"></a><br><sub>TX 0000S3-p2 dir7 (link 789298)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_0000S3_3_linkid_201997.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_0000S3_3_linkid_201997.png" width="100%"></a><br><sub>TX 0000S3 dir3 (link 201997)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_0000S3_7_linkid_788560.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_0000S3_7_linkid_788560.png" width="100%"></a><br><sub>TX 0000S3 dir7 (link 788560)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A125_3_linkid_710181.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A125_3_linkid_710181.png" width="100%"></a><br><sub>TX 00A125 dir3 (link 710181)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A125_7_linkid_37101.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A125_7_linkid_37101.png" width="100%"></a><br><sub>TX 00A125 dir7 (link 37101)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A125_7_linkid_37101.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A125_7_linkid_37101.png" width="100%"></a><br><sub>TX 00A125 dir7 (link 37101)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A226-p2_1_linkid_33372.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A226-p2_1_linkid_33372.png" width="100%"></a><br><sub>TX 00A226-p2 dir1 (link 33372)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A226_1_linkid_531031.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A226_1_linkid_531031.png" width="100%"></a><br><sub>TX 00A226 dir1 (link 531031)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A226_5_linkid_244851.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A226_5_linkid_244851.png" width="100%"></a><br><sub>TX 00A226 dir5 (link 244851)</sub></td>
-</tr>
-<tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A316_1_linkid_686287.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A316_1_linkid_686287.png" width="100%"></a><br><sub>TX 00A316 dir1 (link 686287)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A316_5_linkid_210730.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00A316_5_linkid_210730.png" width="100%"></a><br><sub>TX 00A316 dir5 (link 210730)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S140-p2_5_linkid_143724.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S140-p2_5_linkid_143724.png" width="100%"></a><br><sub>TX 00S140-p2 dir5 (link 143724)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S140-p3_5_linkid_81689.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S140-p3_5_linkid_81689.png" width="100%"></a><br><sub>TX 00S140-p3 dir5 (link 81689)</sub></td>
 </tr>
 <tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S140_1_linkid_752443.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S140_1_linkid_752443.png" width="100%"></a><br><sub>TX 00S140 dir1 (link 752443)</sub></td>
@@ -279,8 +275,6 @@ it at full size.
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S165_7_linkid_377301.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S165_7_linkid_377301.png" width="100%"></a><br><sub>TX 00S165 dir7 (link 377301)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258-p2_1_linkid_486079.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258-p2_1_linkid_486079.png" width="100%"></a><br><sub>TX 00S258-p2 dir1 (link 486079)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258-p2_5_linkid_566304.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258-p2_5_linkid_566304.png" width="100%"></a><br><sub>TX 00S258-p2 dir5 (link 566304)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258_1_linkid_681691.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258_1_linkid_681691.png" width="100%"></a><br><sub>TX 00S258 dir1 (link 681691)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258_5_linkid_42450.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/houston-20261202/evaluation/device_reports/device_FHA_48_00S258_5_linkid_42450.png" width="100%"></a><br><sub>TX 00S258 dir5 (link 42450)</sub></td>
 </tr>

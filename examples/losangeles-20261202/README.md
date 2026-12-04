@@ -6,7 +6,8 @@ A Tareek run for Los Angeles and Orange counties, compared against FHA direction
 traffic counts. It uses MATSim 2026.0, the HPMS road data of 2025 and the parameter set
 of the other examples, with one change for Los Angeles: the two demand knobs are
 **1.50** (most other examples use 1.15). A first run with the knobs at 1.15 gave a total
-of 0.755. With 1.50 the total is 0.861, the spread between the stations stays the same,
+of 0.755. With 1.50 the total is 0.861 (0.825 with the count set of
+2026-12-03, see below), the spread between the stations stays the same,
 and the demand is still below the NHTS survey (0.88 trips per person).
 
 - **Experiment ID:** `la_k150_025_10iter`
@@ -156,18 +157,20 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **35 directional counts** (23 physical
-stations, 840 station-hours). Values are MATSim's count comparison, the average of
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 35 directional counts, total 0.861, CV 0.350.
+
+Simulated against observed link volumes at **32 directional counts** (21 physical
+stations, 768 station-hours). Values are MATSim's count comparison, the average of
 iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **0.861** | 1.0 ± 0.10 | LOW |
-| Volume level (interquartile mean) | 0.923 | 1.0 ± 0.10 | OK |
-| Per-station ratio CV | 0.350 | < 0.35 | CHECK |
-| Correlation (sim vs obs) | 0.830 | > 0.85 | CHECK |
-| % hourly counts with GEH < 5 | 14.8% | > 85% | CHECK |
-| MAE / RMSE | 1,225 / 1,640 veh/h | | |
+| **Overall volume (sim/obs)** | **0.825** | 1.0 ± 0.10 | LOW |
+| Volume level (interquartile mean) | 0.836 | 1.0 ± 0.10 | LOW |
+| Per-station ratio CV | 0.334 | < 0.35 | PASS |
+| Correlation (sim vs obs) | 0.836 | > 0.85 | CHECK |
+| % hourly counts with GEH < 5 | 13.8% | > 85% | CHECK |
+| MAE / RMSE | 1,306 / 1,714 veh/h | | |
 
 At iteration 10 alone (from its events) the total is 0.96, and 0.83 without the trucks. The earlier iterations, with
 more congestion, are in the average too.
@@ -176,10 +179,10 @@ more congestion, are in the average too.
 
 | Block | Hours | Sim/obs |
 |-------|-------|----:|
-| Night | 0–3 | 0.27 |
-| Morning | 4–9 | 0.82 |
-| Midday | 10–17 | 0.90 |
-| Evening | 18–23 | 0.91 |
+| Night | 0–3 | 0.26 |
+| Morning | 4–9 | 0.79 |
+| Midday | 10–17 | 0.87 |
+| Evening | 18–23 | 0.86 |
 
 The night is low, as in the other regions. At night the trucks are 57% of the simulated
 volume at the count stations (iteration 10); the car traffic alone is 0.12 of the counts.
@@ -199,6 +202,10 @@ directions.
 
 The knobs went up by 30% and the count total went up by 14%. The spread between the
 stations stays the same. The demand checks stay below the survey.
+
+The table uses the count set of the run. With the count set of 2026-12-03 (three
+freeway counts, `077210` and `126590`, are no longer split over a parallel link; 32
+count directions) this run has a total of 0.825 and a CV of 0.334.
 
 ### Demand against the survey (NHTS 2022)
 
@@ -220,8 +227,8 @@ stations stays the same. The demand checks stay below the survey.
 | ![Station ratios](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/station_ratio_dotplot.png) | ![Hourly error](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/hourly_relative_error_box.png) |
 | Sim/obs ratio per station, sorted | Signed relative error per hour, all stations |
 
-- 12 of the 35 counts are above 1.1, 6 are between 0.9 and 1.1, and 17 are below 0.9.
-- The middle 80% of the counts are between 0.51 and 1.31.
+- 8 of the 32 counts are above 1.1, 5 are between 0.9 and 1.1, and 19 are below 0.9.
+- The middle 80% of the counts are between 0.51 and 1.28.
 - The lowest counts are station `071280` (0.33-0.44) and station `129010` (0.44-0.51).
 - Without the trucks, the iteration-10 total is 0.83. The car demand is still the low
   part: 2.48 trips per person against 2.82 in the NHTS.
@@ -267,36 +274,31 @@ it at full size.
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077020_5_linkid_88205.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077020_5_linkid_88205.png" width="100%"></a><br><sub>CA 077020 dir5 (link 88205)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077210-p2_3_linkid_647729.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077210-p2_3_linkid_647729.png" width="100%"></a><br><sub>CA 077210-p2 dir3 (link 647729)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077210_3_linkid_647734.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077210_3_linkid_647734.png" width="100%"></a><br><sub>CA 077210 dir3 (link 647734)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077590_3_linkid_231024.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077590_3_linkid_231024.png" width="100%"></a><br><sub>CA 077590 dir3 (link 231024)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077590_7_linkid_301615.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_077590_7_linkid_301615.png" width="100%"></a><br><sub>CA 077590 dir7 (link 301615)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_079020_1_linkid_145673.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_079020_1_linkid_145673.png" width="100%"></a><br><sub>CA 079020 dir1 (link 145673)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_079020_1_linkid_145673.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_079020_1_linkid_145673.png" width="100%"></a><br><sub>CA 079020 dir1 (link 145673)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_079020_5_linkid_145671.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_079020_5_linkid_145671.png" width="100%"></a><br><sub>CA 079020 dir5 (link 145671)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122190_1_linkid_18558.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122190_1_linkid_18558.png" width="100%"></a><br><sub>CA 122190 dir1 (link 18558)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122190_5_linkid_548927.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122190_5_linkid_548927.png" width="100%"></a><br><sub>CA 122190 dir5 (link 548927)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122260_3_linkid_374186.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122260_3_linkid_374186.png" width="100%"></a><br><sub>CA 122260 dir3 (link 374186)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122260_3_linkid_374186.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122260_3_linkid_374186.png" width="100%"></a><br><sub>CA 122260 dir3 (link 374186)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122260_7_linkid_757704.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_122260_7_linkid_757704.png" width="100%"></a><br><sub>CA 122260 dir7 (link 757704)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_124010_1_linkid_47252.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_124010_1_linkid_47252.png" width="100%"></a><br><sub>CA 124010 dir1 (link 47252)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_124010_5_linkid_343598.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_124010_5_linkid_343598.png" width="100%"></a><br><sub>CA 124010 dir5 (link 343598)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126230_1_linkid_174004.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126230_1_linkid_174004.png" width="100%"></a><br><sub>CA 126230 dir1 (link 174004)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126230_1_linkid_174004.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126230_1_linkid_174004.png" width="100%"></a><br><sub>CA 126230 dir1 (link 174004)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126230_5_linkid_4512.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126230_5_linkid_4512.png" width="100%"></a><br><sub>CA 126230 dir5 (link 4512)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126580_5_linkid_410511.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126580_5_linkid_410511.png" width="100%"></a><br><sub>CA 126580 dir5 (link 410511)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590-p2_1_linkid_895369.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590-p2_1_linkid_895369.png" width="100%"></a><br><sub>CA 126590-p2 dir1 (link 895369)</sub></td>
-</tr>
-<tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590-p2_5_linkid_895562.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590-p2_5_linkid_895562.png" width="100%"></a><br><sub>CA 126590-p2 dir5 (link 895562)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590_1_linkid_375608.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590_1_linkid_375608.png" width="100%"></a><br><sub>CA 126590 dir1 (link 375608)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590_5_linkid_862620.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_126590_5_linkid_862620.png" width="100%"></a><br><sub>CA 126590 dir5 (link 862620)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129010_1_linkid_382420.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129010_1_linkid_382420.png" width="100%"></a><br><sub>CA 129010 dir1 (link 382420)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129010_1_linkid_382420.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129010_1_linkid_382420.png" width="100%"></a><br><sub>CA 129010 dir1 (link 382420)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129010_5_linkid_318055.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129010_5_linkid_318055.png" width="100%"></a><br><sub>CA 129010 dir5 (link 318055)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129050_1_linkid_273145.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129050_1_linkid_273145.png" width="100%"></a><br><sub>CA 129050 dir1 (link 273145)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129050_5_linkid_661734.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/losangeles-20261202/evaluation/device_reports/device_FHA_06_129050_5_linkid_661734.png" width="100%"></a><br><sub>CA 129050 dir5 (link 661734)</sub></td>

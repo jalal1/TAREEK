@@ -143,26 +143,28 @@ keys in the config are **optional** — see [Optional API keys](#optional-api-ke
 
 ## Headline results
 
-Simulated against observed link volumes at **90 directional counts** (2,160
+> **Count set of 2026-12-03.** The counts were matched to the network again with the count station rules of 2026-12-03: no reversible express lanes, no ramp counts, no count of a part of the roadway on the main lanes, and a split over parallel roadways only where one roadway cannot carry the count. The simulation is the same. Before: 90 directional counts, total 1.008, CV 0.642.
+
+Simulated against observed link volumes at **87 directional counts** (2,088
 station-hours). Values are MATSim's count comparison, the average of iterations 1-10.
 
 | Metric | Value | Target | Status |
 |--------|------:|--------|:------:|
-| **Overall volume (sim/obs)** | **1.008** | 1.0 ± 0.10 | PASS |
-| Volume level (interquartile mean) | 1.001 | 1.0 ± 0.10 | PASS |
-| Per-station ratio CV | 0.642 | < 0.35 | CHECK |
-| Correlation (sim vs obs) | 0.824 | > 0.85 | CHECK |
-| % hourly counts with GEH < 5 | 21.7% | > 85% | CHECK |
-| MAE / RMSE | 785 / 1,259 veh/h | | |
+| **Overall volume (sim/obs)** | **0.972** | 1.0 ± 0.10 | PASS |
+| Volume level (interquartile mean) | 0.989 | 1.0 ± 0.10 | PASS |
+| Per-station ratio CV | 0.346 | < 0.35 | PASS |
+| Correlation (sim vs obs) | 0.854 | > 0.85 | PASS |
+| % hourly counts with GEH < 5 | 22.6% | > 85% | CHECK |
+| MAE / RMSE | 724 / 1,152 veh/h | | |
 
 ### Time of day
 
 | Block | Hours | Sim/obs |
 |-------|-------|----:|
-| Night | 0–3 | 0.28 |
-| Morning | 4–9 | 0.93 |
-| Midday | 10–17 | 1.02 |
-| Evening | 18–23 | 1.20 |
+| Night | 0–3 | 0.27 |
+| Morning | 4–9 | 0.90 |
+| Midday | 10–17 | 0.98 |
+| Evening | 18–23 | 1.15 |
 
 From 7 h to 18 h every hour is between 0.99 and 1.08. The evening rises from 1.17 at
 19 h to 1.43 at 23 h: the late evening is too high, as in New York. The night is low,
@@ -187,16 +189,19 @@ as in all regions.
 | ![Station ratios](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/station_ratio_dotplot.png) | ![Hourly error](https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/hourly_relative_error_box.png) |
 | Sim/obs ratio per station, sorted | Signed relative error per hour, all stations |
 
-- 32 of the 90 counts are above 1.1, 28 are between 0.9 and 1.1, and 30 are below 0.9.
-- The large spread (CV 0.65) comes mostly from a few stations with count-data problems:
-  - **I-5 express lanes** (`R49RAA`, Ship Canal Bridge): the counts are about 3 vehicles
-    per hour at night, so the station is on the reversible express roadway. The network
-    has no reversible lanes, so the station is matched to the main roadway and gets 3.6
-    to 4.8 times its count.
-  - **Two stations at one point** (`S206AA` direction 3 and `S207AA`): the FHA station
-    file gives both the same coordinates. The station with 16,000 vehicles per day is
-    matched to a 6-lane freeway (×3.6 to ×4.6), and the station with 130,000 per day to a
-    2- to 4-lane road (×0.18 to ×0.21). One of the two locations is wrong in the source data.
+- 29 of the 87 counts are above 1.1, 28 are between 0.9 and 1.1, and 30 are below 0.9.
+- **The count set changed on 2026-12-03.** Before: 90 count directions, total 1.008,
+  CV 0.642. Now: 87, total 0.972, CV 0.346.
+  - **I-5 express lanes** (`R49RAA`, Ship Canal Bridge): the station is on the reversible
+    express roadway (about 3 vehicles per hour at night). Its count was split over the
+    reversible link and the main roadway (×3.6 and ×4.7). Reversible links are not count
+    links now, and the count is no longer split: it is on the main roadway at ×2.0. This
+    count is still too high, because the main roadway carries more than the express lanes.
+  - **Two stations at one point** (`S206AA` and `S207AA`): the FHA station file gives both
+    the same coordinates. `S206AA` (2 counted lanes, 16,000 vehicles per day) was on a 5- to
+    6-lane freeway (×3.6 to ×4.6); it is not used now (count of a part of the roadway).
+    `S207AA` (130,000 per day) stays on a 2- to 4-lane road (×0.18 to ×0.21). One of the two
+    locations is wrong in the source data.
 - More figures are in [`evaluation/`](https://github.com/jalal1/TAREEK-Examples/tree/main/seattle-20261202/evaluation/). The full set, with captions, is in
   [`report.html`](https://jalal1.github.io/TAREEK-Examples/seattle-20261202/report.html).
 
@@ -306,53 +311,48 @@ it at full size.
 </tr>
 <tr>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_R117AA_7_linkid_48706.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_R117AA_7_linkid_48706.png" width="100%"></a><br><sub>WA R117AA dir7 (link 48706)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_R49RAA-p2_1_linkid_306637.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_R49RAA-p2_1_linkid_306637.png" width="100%"></a><br><sub>WA R49RAA-p2 dir1 (link 306637)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_R49RAA_1_linkid_396164.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_R49RAA_1_linkid_396164.png" width="100%"></a><br><sub>WA R49RAA dir1 (link 396164)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S189AA_1_linkid_108608.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S189AA_1_linkid_108608.png" width="100%"></a><br><sub>WA S189AA dir1 (link 108608)</sub></td>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S189AA_5_linkid_108606.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S189AA_5_linkid_108606.png" width="100%"></a><br><sub>WA S189AA dir5 (link 108606)</sub></td>
 </tr>
 <tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S189AA_5_linkid_108606.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S189AA_5_linkid_108606.png" width="100%"></a><br><sub>WA S189AA dir5 (link 108606)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S202AA_1_linkid_533097.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S202AA_1_linkid_533097.png" width="100%"></a><br><sub>WA S202AA dir1 (link 533097)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S204AA_1_linkid_177033.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S204AA_1_linkid_177033.png" width="100%"></a><br><sub>WA S204AA dir1 (link 177033)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S204AA_5_linkid_530653.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S204AA_5_linkid_530653.png" width="100%"></a><br><sub>WA S204AA dir5 (link 530653)</sub></td>
-</tr>
-<tr>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S206AA_3_linkid_172522.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S206AA_3_linkid_172522.png" width="100%"></a><br><sub>WA S206AA dir3 (link 172522)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S206AA_7_linkid_70505.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S206AA_7_linkid_70505.png" width="100%"></a><br><sub>WA S206AA dir7 (link 70505)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S207AA_1_linkid_581680.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S207AA_1_linkid_581680.png" width="100%"></a><br><sub>WA S207AA dir1 (link 581680)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S207AA_5_linkid_581497.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S207AA_5_linkid_581497.png" width="100%"></a><br><sub>WA S207AA dir5 (link 581497)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S207AA_5_linkid_581497.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S207AA_5_linkid_581497.png" width="100%"></a><br><sub>WA S207AA dir5 (link 581497)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S208AA_1_linkid_477690.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S208AA_1_linkid_477690.png" width="100%"></a><br><sub>WA S208AA dir1 (link 477690)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S208AA_5_linkid_575799.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S208AA_5_linkid_575799.png" width="100%"></a><br><sub>WA S208AA dir5 (link 575799)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S209AA_1_linkid_463632.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S209AA_1_linkid_463632.png" width="100%"></a><br><sub>WA S209AA dir1 (link 463632)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S209AA_5_linkid_244785.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S209AA_5_linkid_244785.png" width="100%"></a><br><sub>WA S209AA dir5 (link 244785)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S209AA_5_linkid_244785.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S209AA_5_linkid_244785.png" width="100%"></a><br><sub>WA S209AA dir5 (link 244785)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S533AA_3_linkid_294346.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S533AA_3_linkid_294346.png" width="100%"></a><br><sub>WA S533AA dir3 (link 294346)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S533AA_7_linkid_294347.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S533AA_7_linkid_294347.png" width="100%"></a><br><sub>WA S533AA dir7 (link 294347)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S547AA_3_linkid_260471.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S547AA_3_linkid_260471.png" width="100%"></a><br><sub>WA S547AA dir3 (link 260471)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S547AA_7_linkid_456559.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S547AA_7_linkid_456559.png" width="100%"></a><br><sub>WA S547AA dir7 (link 456559)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S547AA_7_linkid_456559.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S547AA_7_linkid_456559.png" width="100%"></a><br><sub>WA S547AA dir7 (link 456559)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S809NA_1_linkid_194188.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S809NA_1_linkid_194188.png" width="100%"></a><br><sub>WA S809NA dir1 (link 194188)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S809SA_5_linkid_194155.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S809SA_5_linkid_194155.png" width="100%"></a><br><sub>WA S809SA dir5 (link 194155)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S824AA_1_linkid_513638.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S824AA_1_linkid_513638.png" width="100%"></a><br><sub>WA S824AA dir1 (link 513638)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S824AA_5_linkid_305802.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S824AA_5_linkid_305802.png" width="100%"></a><br><sub>WA S824AA dir5 (link 305802)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S824AA_5_linkid_305802.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S824AA_5_linkid_305802.png" width="100%"></a><br><sub>WA S824AA dir5 (link 305802)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S825EA_3_linkid_417758.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S825EA_3_linkid_417758.png" width="100%"></a><br><sub>WA S825EA dir3 (link 417758)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S825WA_7_linkid_306525.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S825WA_7_linkid_306525.png" width="100%"></a><br><sub>WA S825WA dir7 (link 306525)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S826AA_3_linkid_400018.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S826AA_3_linkid_400018.png" width="100%"></a><br><sub>WA S826AA dir3 (link 400018)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S826AA_7_linkid_154018.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S826AA_7_linkid_154018.png" width="100%"></a><br><sub>WA S826AA dir7 (link 154018)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S826AA_7_linkid_154018.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S826AA_7_linkid_154018.png" width="100%"></a><br><sub>WA S826AA dir7 (link 154018)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S837NA_1_linkid_583658.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S837NA_1_linkid_583658.png" width="100%"></a><br><sub>WA S837NA dir1 (link 583658)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S837SA_5_linkid_295300.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S837SA_5_linkid_295300.png" width="100%"></a><br><sub>WA S837SA dir5 (link 295300)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S839AA_1_linkid_396933.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S839AA_1_linkid_396933.png" width="100%"></a><br><sub>WA S839AA dir1 (link 396933)</sub></td>
-<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S839AA_5_linkid_396943.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S839AA_5_linkid_396943.png" width="100%"></a><br><sub>WA S839AA dir5 (link 396943)</sub></td>
 </tr>
 <tr>
+<td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S839AA_5_linkid_396943.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S839AA_5_linkid_396943.png" width="100%"></a><br><sub>WA S839AA dir5 (link 396943)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S901AA_3_linkid_204786.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S901AA_3_linkid_204786.png" width="100%"></a><br><sub>WA S901AA dir3 (link 204786)</sub></td>
 <td width="25%"><a href="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S901AA_7_linkid_405316.png"><img src="https://raw.githubusercontent.com/jalal1/TAREEK-Examples/main/seattle-20261202/evaluation/device_reports/device_FHA_53_S901AA_7_linkid_405316.png" width="100%"></a><br><sub>WA S901AA dir7 (link 405316)</sub></td>
 </tr>
