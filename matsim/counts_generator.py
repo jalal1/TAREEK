@@ -110,6 +110,41 @@ PARALLEL_RADIUS_M = 80.0
 PARALLEL_MAX_BEARING_DIFF = 15.0
 PARALLEL_MIN_OFFSET_M = 5.0
 PARALLEL_FSYSTEMS = (1, 2)
+# The split is only for a count that cannot be one roadway: its peak hour is
+# above the capacity of the matched link, or the station counts at least
+# PARALLEL_WIDE_LANE_GAP more lanes than the link has (Chicago Dan Ryan: 7
+# counted lanes, 3-lane links). Everywhere else (11 of 13 regions, 2026-12-03)
+# the split gave part of a count to ramps, frontage roads, another road or HOV
+# lanes, or to the next link of the same roadway (Birmingham: one direction
+# counted two times). Parallel roadways must also have the OSM class of the
+# matched link (motorway beside motorway; not a ramp or a frontage road).
+PARALLEL_WIDE_LANE_GAP = 2
+
+# ── Station rules of 2026-12-03 (Issue 1) ────────────────────────────────────
+# R1 part-time count: reversible express lanes carry one direction in the
+# morning and the other in the afternoon (DC I-95/I-395: zero for 6-9 hours of
+# the day). The network cannot open a lane by time of day, so no link can
+# reproduce such a count. A direction with PART_TIME_MIN_HOURS or more hours
+# in PART_TIME_HOURS below PART_TIME_SHARE of its own peak hour is dropped.
+PART_TIME_HOURS = range(6, 20)        # H07..H20 = 06:00-20:00
+PART_TIME_SHARE = 0.05
+PART_TIME_MIN_HOURS = 4
+# R2: a link with OSM oneway=reversible is in the network in one fixed
+# direction for the whole day; it is never a count link or a parallel roadway.
+# R4 part-of-roadway count: the TMAS station file gives the Interstate class to
+# ramp and express-lane stations too (Georgia "R" stations, Alabama "off ramp"
+# stations, all 1U), so the class floor lets them bind to the main lanes
+# (Atlanta 00R380, 2 counted lanes on the 7-lane Downtown Connector: x17.7).
+# A class 1-2 direction that counts PARTIAL_LANE_GAP or more lanes less than its
+# link, with a peak hour below PARTIAL_MAX_USE of the link capacity, counts a
+# part of the roadway and is dropped. (Arizona gives 1 lane for all stations;
+# its freeway counts use 0.6-0.8 of capacity, so the use test keeps them.)
+PARTIAL_LANE_GAP = 2
+PARTIAL_MAX_USE = 0.30
+# R5: a count on a ramp link (OSM highway *_link) is dropped. Ramp volumes
+# depend on the exact turn at one interchange; Birmingham's 12 ramp counts were
+# 0.14-3.34 (spread 0.90) and held most of its station spread.
+DROP_RAMP_LINK_COUNTS = True
 
 
 def parse_f_system(f_system) -> Optional[int]:
@@ -193,6 +228,8 @@ class CountsGenerator:
                 # HPMS functional system — constrains which links this station
                 # may match to (see FSYSTEM_MIN_LINK).
                 'f_system': getattr(s, 'f_system', None),
+                # Lanes the station counts in this direction (rules R3/R4).
+                'num_lanes': getattr(s, 'num_lanes', None),
                 'source': 'fha',
             })
         return pd.DataFrame(records)
@@ -373,6 +410,8 @@ class CountsGenerator:
         link_attributes = {}
         link_modes = {}
         link_highway = {}
+        link_lanes = {}
+        reversible_links = set()
 
         for link in root.findall('.//link'):
             link_id = link.get('id')
@@ -398,6 +437,12 @@ class CountsGenerator:
                 for a in link.iter('attribute'):
                     if a.get('name') == 'osm:way:highway' and a.text:
                         link_highway[link_id] = a.text
+                    elif a.get('name') == 'osm:way:oneway' and a.text == 'reversible':
+                        reversible_links.add(link_id)
+                try:
+                    link_lanes[link_id] = float(link.get('permlanes') or 0.0)
+                except (TypeError, ValueError):
+                    link_lanes[link_id] = 0.0
                 # Capacity (veh/h) and freespeed drive facility-class matching;
                 # missing or malformed values become 0 so the link fails any
                 # class floor.
@@ -423,6 +468,11 @@ class CountsGenerator:
         self._link_attributes = link_attributes
         self._link_modes = link_modes
         self._link_highway = link_highway
+        self._link_lanes = link_lanes
+        self._reversible_links = reversible_links
+        if reversible_links:
+            logger.info(f"Network: {len(reversible_links)} reversible links "
+                        f"(never used as count links)")
         self._link_nodes = {r['link_id']: (r['from_node'], r['to_node'])
                             for _, r in links_df.iterrows()}
         # link_id -> {from_x, from_y, to_x, to_y} for O(1) bearing lookups.
@@ -581,6 +631,50 @@ class CountsGenerator:
         cap, freespeed = self._link_attrs(link_id)
         return cap >= min_cap and freespeed >= min_speed
 
+    # ── Station rules (Issue 1, 2026-12-03) ──────────────────────────────────
+
+    @staticmethod
+    def _hourly(row) -> List[float]:
+        return [float(row[h]) if h in row.index and pd.notna(row[h]) else 0.0
+                for h in HOUR_COLS_UPPER]
+
+    @staticmethod
+    def _station_lanes(row) -> Optional[float]:
+        """Lanes the station counts in this direction, or None if unknown."""
+        v = row.get('num_lanes') if hasattr(row, 'get') else None
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return None
+        return v if v > 0 and not np.isnan(v) else None
+
+    def is_part_time_count(self, row) -> bool:
+        """R1: a direction that is near zero for hours of the day (reversible lanes)."""
+        h = self._hourly(row)
+        peak = max(h) if h else 0.0
+        if peak <= 0:
+            return False
+        low = sum(1 for i in PART_TIME_HOURS if h[i] < PART_TIME_SHARE * peak)
+        return low >= PART_TIME_MIN_HOURS
+
+    def partial_count_reason(self, row, link_id: str,
+                             fsys: Optional[int]) -> Optional[Tuple[str, str]]:
+        """R4/R5: why a matched direction does not count this link, or None."""
+        hw = getattr(self, '_link_highway', {}).get(link_id) or ''
+        if DROP_RAMP_LINK_COUNTS and hw.endswith('_link'):
+            return 'R5 ramp link', f"count on a ramp link ({hw})"
+        if fsys not in PARALLEL_FSYSTEMS:
+            return None
+        lanes = self._station_lanes(row)
+        link_lanes = getattr(self, '_link_lanes', {}).get(link_id)
+        cap = self._link_attrs(link_id)[0]
+        peak = max(self._hourly(row))
+        if (lanes is None or not link_lanes or cap <= 0
+                or link_lanes - lanes < PARTIAL_LANE_GAP or peak >= PARTIAL_MAX_USE * cap):
+            return None
+        return 'R4 part of roadway', (f"counts {lanes:.0f} lanes on a {link_lanes:.0f}-lane "
+                                      f"link, peak {peak:.0f} = {peak / cap:.2f} of capacity")
+
     def find_station_carriageways(self, x: float, y: float,
                                   fsys: Optional[int],
                                   radius_m: float = CLASS_MATCH_RADIUS_M,
@@ -609,8 +703,10 @@ class CountsGenerator:
         # Only links cars can use: a pt-only link (pt2matsim artificial link,
         # capacity 9999) passes any class floor but never carries a car.
         link_modes = getattr(self, '_link_modes', {})
+        # R2: a reversible link is never a count link (see PART_TIME_HOURS).
+        reversible = getattr(self, '_reversible_links', set())
         nearby = [lid for lid in self._nearby_link_ids(x, y, buffer_m=radius_m)
-                  if 'car' in link_modes.get(lid, {'car'})]
+                  if 'car' in link_modes.get(lid, {'car'}) and lid not in reversible]
         if not nearby:
             return [], float('inf'), 'none'
 
@@ -648,6 +744,8 @@ class CountsGenerator:
         # directions are measured on the same physical facility.
         candidates = [best_id]
         partner = self.get_reverse_link_id(best_id)
+        if partner in reversible:
+            partner = None
         if (partner and partner != best_id
                 and (not constrained or self.link_matches_fsystem(partner, fsys))
                 and (not constrained or 'car' in link_modes.get(partner, {'car'}))
@@ -896,8 +994,22 @@ class CountsGenerator:
         n_assigned = n_dropped = n_class_dropped = 0
         n_class_matched = 0
 
+        n_rule = {'R1 part-time': 0, 'R4 part of roadway': 0, 'R5 ramp link': 0}
         for station_base, grp in df.groupby('station_base'):
             rows = list(grp.iterrows())
+            # R1: a part-time (reversible-lane) direction cannot be matched.
+            kept = []
+            for i, r in rows:
+                if self.is_part_time_count(r):
+                    n_rule['R1 part-time'] += 1
+                    n_dropped += 1
+                    logger.info(f"FHA: {r['LOCAL_ID']}: part-time count (reversible "
+                                f"lanes; R1) - dropped")
+                else:
+                    kept.append((i, r))
+            rows = kept
+            if not rows:
+                continue
             # Heavier direction first, so it wins the single carriageway if the
             # antiparallel is missing.
             def _row_total(r):
@@ -956,6 +1068,14 @@ class CountsGenerator:
                     key=lambda lid: (self._angular_diff(_bearing_of(lid), target)
                                      if _bearing_of(lid) is not None else 999.0)
                 )
+                taken.add(best)
+                drop = self.partial_count_reason(row, best, fsys)
+                if drop is not None:
+                    n_rule[drop[0]] += 1
+                    n_dropped += 1
+                    logger.info(f"FHA: {row['LOCAL_ID']} on link {best}: {drop[1]} "
+                                f"({drop[0]}) - dropped")
+                    continue
                 rec = row.to_dict()
                 rec['matched_link_id'] = best
                 rec['distance_m'] = nearest_dist
@@ -966,12 +1086,13 @@ class CountsGenerator:
                 rec['reverse_link_id'] = (sibling[0] if sibling
                                           else self.get_reverse_link_id(best))
                 results.append(rec)
-                taken.add(best)
                 n_assigned += 1
 
+        n_rules = sum(n_rule.values())
         logger.info(f"FHA directional matching: {n_assigned} assigned, "
                     f"{n_dropped} dropped ({n_class_dropped} for facility-class "
-                    f"mismatch, rest no distinct carriageway)")
+                    f"mismatch, {n_rules} by station rules {n_rule}, rest no "
+                    f"distinct carriageway)")
         if n_class_matched:
             logger.info(f"FHA: {n_class_matched} stations matched via HPMS "
                         f"functional-class constraint")
@@ -997,10 +1118,17 @@ class CountsGenerator:
             return []
         point = Point(x, y)
         ref_line = self.link_geometries.get(link_id)
+        reversible = getattr(self, '_reversible_links', set())
+        hw = getattr(self, '_link_highway', {})
+        ref_hw = hw.get(link_id)
         found = []
         for lid in self._nearby_link_ids(x, y, buffer_m=PARALLEL_RADIUS_M):
             if lid == link_id or 'car' not in link_modes.get(lid, {'car'}):
                 continue
+            if lid in reversible:
+                continue  # R2
+            if ref_hw and hw.get(lid) != ref_hw:
+                continue  # R3: a ramp or a frontage road is not a parallel roadway
             if point.distance(self.link_geometries[lid]) > PARALLEL_RADIUS_M:
                 continue
             if ref_nodes & set(link_nodes.get(lid, ())):
@@ -1040,6 +1168,16 @@ class CountsGenerator:
         for _, row in matched.iterrows():
             link = str(row['matched_link_id'])
             fsys = parse_f_system(row.get('f_system'))
+            # R3: split only a count that one roadway cannot carry.
+            peak = max(self._hourly(row))
+            lanes = self._station_lanes(row)
+            link_lanes = getattr(self, '_link_lanes', {}).get(link) or 0.0
+            wide = (peak > self._link_attrs(link)[0]
+                    or (lanes is not None and link_lanes > 0
+                        and lanes - link_lanes >= PARALLEL_WIDE_LANE_GAP))
+            if not wide:
+                out.append(row.to_dict())
+                continue
             parallels = [l for l in self._parallel_roadways(link, row['utm_x'], row['utm_y'], fsys)
                          if l not in primary_links]
             if not parallels:

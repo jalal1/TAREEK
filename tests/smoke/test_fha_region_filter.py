@@ -7,6 +7,8 @@ holds one region per state, so a marker file records what was loaded and a
 run for other counties / year / month reloads.
 """
 
+from types import SimpleNamespace
+
 import pandas as pd
 import pytest
 from shapely.geometry import box
@@ -53,7 +55,7 @@ def test_marker_forces_reload_for_other_region_or_month(tmp_path):
 
     class DB:
         def query_all(self, model, filters=None):
-            return [object()]
+            return [SimpleNamespace(num_lanes=3)]
 
     anoka.db_manager = DB()
     assert anoka.has_data_for_region()
@@ -65,6 +67,25 @@ def test_marker_forces_reload_for_other_region_or_month(tmp_path):
     july = _manager(tmp_path, counties=('27003',), month=7)
     july.db_manager = DB()
     assert not july.has_data_for_region()    # other month
+
+
+@pytest.mark.smoke
+def test_rows_without_station_lanes_force_reload(tmp_path):
+    """Rows loaded before fha_stations.num_lanes existed load again one time."""
+    m = _manager(tmp_path, counties=('27003',))
+    m._write_region_marker()
+
+    class DB:
+        def __init__(self, lanes):
+            self.lanes = lanes
+
+        def query_all(self, model, filters=None):
+            return [SimpleNamespace(num_lanes=self.lanes), SimpleNamespace(num_lanes=self.lanes)]
+
+    m.db_manager = DB(None)
+    assert not m.has_data_for_region()
+    m.db_manager = DB(2)
+    assert m.has_data_for_region()
 
 
 @pytest.mark.smoke

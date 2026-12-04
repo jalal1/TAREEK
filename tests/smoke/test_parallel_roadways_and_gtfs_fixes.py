@@ -43,6 +43,7 @@ def _wire(g, links):
     _load_links(g, links)
     g._link_nodes = {r['link_id']: (r['from_node'], r['to_node']) for _, r in links.iterrows()}
     g._link_modes = {r['link_id']: {'car'} for _, r in links.iterrows()}
+    g._link_lanes = {r['link_id']: float(r['capacity']) / 2000.0 for _, r in links.iterrows()}
 
 
 def _stations_at(base, dirs_and_vols, f_system, x=527, y=500):
@@ -57,6 +58,8 @@ def test_freeway_count_split_over_parallel_roadways_by_capacity():
     g = _make_generator()
     _wire(g, _local_and_express())
     volumes, stations = _stations_at('FHA_17_000001', [(1, 1000), (5, 900)], '1U')
+    # The station counts 7 lanes; one roadway has 3 or 4 (Chicago Dan Ryan).
+    stations['num_lanes'] = 7
     out = g.match_fha_directional_to_links(volumes, stations).set_index('LOCAL_ID')
 
     assert set(out.index) == {'FHA_17_000001_1', 'FHA_17_000001-p2_1',

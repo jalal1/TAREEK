@@ -224,6 +224,10 @@ class FHAStation(Base):
     f_system = Column(String, nullable=True)          # Functional system classification
     station_location = Column(String, nullable=True)  # Human-readable description
     year = Column(Integer, nullable=False)            # Data year
+    # TMAS num_lanes: lanes the station counts in this direction. A ramp or
+    # express-lane station counts fewer lanes than the main roadway beside it
+    # (counts_generator rule R4). NULL in rows loaded before this column.
+    num_lanes = Column(Integer, nullable=True)
 
 
 class FHAHourlyVolume(Base):

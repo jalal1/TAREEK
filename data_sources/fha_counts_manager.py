@@ -237,6 +237,7 @@ class FHACountsManager:
             and 'travel_dir' not in cols
         ]
         if not stale:
+            self._add_num_lanes_column()
             return
 
         logger.warning(
@@ -268,6 +269,34 @@ class FHACountsManager:
                 )
         logger.info("FHA tables rebuilt in the per-direction schema.")
 
+    def _add_num_lanes_column(self):
+        """Add fha_stations.num_lanes to a DB made before it existed.
+
+        The old rows keep NULL; has_data_for_region() then reloads them from
+        the zip archives once (when the archives are there).
+        """
+        cols = self.db_manager.get_table_columns('fha_stations')
+        if not cols or 'num_lanes' in cols:
+            return
+        from sqlalchemy import text
+        try:
+            with self.db_manager.write_engine_scope() as engine:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE fha_stations ADD COLUMN num_lanes INTEGER"))
+            logger.info("FHA: added column fha_stations.num_lanes; the stations "
+                        "reload from the zip archives to fill it")
+        except Exception as exc:  # noqa: BLE001 - the lane rules then stay off
+            logger.warning(f"FHA: could not add fha_stations.num_lanes ({exc}); "
+                           f"the count rules that use the station lanes are off")
+
+    def _db_lacks_num_lanes(self, needed) -> bool:
+        """True when every station of a needed state has no num_lanes value."""
+        for state_fips in needed:
+            rows = self.db_manager.query_all(FHAStation, filters={'state_code': state_fips})
+            if rows and all(getattr(r, 'num_lanes', None) is None for r in rows):
+                return True
+        return False
+
     def has_data_for_region(self) -> bool:
         """Check if FHA data is already loaded in the DB for the configured region.
 
@@ -290,6 +319,9 @@ class FHACountsManager:
                             f"{marker.get(state_fips) or 'an unknown region'}; this run "
                             f"needs {signature[state_fips]} -> reloading")
                 return False
+        if self._db_lacks_num_lanes(needed):
+            logger.info("FHA: DB rows have no station lane counts (num_lanes) -> reloading")
+            return False
         return self._db_has_rows_for(needed)
 
     def _db_has_rows_for(self, needed) -> bool:
@@ -392,6 +424,15 @@ class FHACountsManager:
         # has one row per direction (and per lane); we want a single row per
         # station-direction carrying the shared location.
         stations = df.drop_duplicates(subset=['station_id', 'travel_dir'], keep='first')
+        # Lanes counted in each direction: every lane row repeats it; take the
+        # largest value of the direction.
+        if 'num_lanes' in df.columns:
+            lanes = (pd.to_numeric(df['num_lanes'], errors='coerce')
+                     .groupby([df['station_id'], df['travel_dir']]).max())
+            num_lanes = [lanes.get((s, d)) for s, d in zip(stations['station_id'],
+                                                           stations['travel_dir'])]
+        else:
+            num_lanes = [None] * len(stations)
 
         result = pd.DataFrame({
             'station_id': stations['station_id'],
@@ -402,6 +443,7 @@ class FHACountsManager:
             'f_system': stations['f_system'].str.strip() if 'f_system' in stations.columns else '',
             'station_location': (stations['station_location'].str.strip()
                                  if 'station_location' in stations.columns else ''),
+            'num_lanes': num_lanes,
             'state_code': state_fips,
             'year': self.year,
         })
@@ -591,6 +633,9 @@ class FHACountsManager:
                 'f_system': str(row.get('f_system', '')),
                 'station_location': str(row.get('station_location', '')),
                 'year': int(row['year']),
+                'num_lanes': (int(row['num_lanes'])
+                              if pd.notna(row.get('num_lanes')) and row.get('num_lanes') > 0
+                              else None),
             })
 
         # Build volume records (PK includes travel_dir: one row per direction)
