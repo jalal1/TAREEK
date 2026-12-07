@@ -478,6 +478,7 @@ function fitSelectedRegion() {
   if (layers.length) map.fitBounds(L.featureGroup(layers).getBounds(), {padding: [20, 20], maxZoom: 9});
 }
 
+
 // ==========================================================================
 // Panel 2 — Surveys
 // ==========================================================================
@@ -620,7 +621,7 @@ function setupSliders() {
     const display = document.getElementById(displayId);
     if (input && display) {
       const update = () => {
-        display.textContent = input.value === '' ? 'Not set' : String(Number(input.value));
+        display.textContent = input.value === '' ? 'Not set' : parseFloat(input.value).toFixed(2);
         // Special: update scaling hint
         if (inputId === 'demand-scaling_factor') {
           const pct = (parseFloat(input.value) * 100).toFixed(1);
