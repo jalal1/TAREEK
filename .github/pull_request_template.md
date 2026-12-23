@@ -18,7 +18,7 @@
 
 <!-- Required for every pull request, also for experiment contributions. -->
 
-- [ ] I signed the [Contributor License Agreement](https://github.com/jalal1/TAREEK/blob/main/CLA.md). If this is my first pull request, I posted the signature comment from [CONTRIBUTING.md](https://github.com/jalal1/TAREEK/blob/main/CONTRIBUTING.md#how-to-sign-the-cla) on it.
+- [ ] I signed the [Contributor License Agreement](https://github.com/jalal1/TAREEK/blob/main/CLA.md) with CLA Assistant (see [CONTRIBUTING.md](https://github.com/jalal1/TAREEK/blob/main/CONTRIBUTING.md#how-to-sign-the-cla)), and the `license/cla` check passes.
 - [ ] I wrote this code myself, or I gave the source and license of each part that I did not write.
 
 ## What changed?

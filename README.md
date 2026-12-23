@@ -481,7 +481,7 @@ We welcome bug reports, code, and experiment contributions.
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 - All contributors must sign the [Contributor License Agreement](CLA.md).
-  You sign with one comment on your first pull request.
+  You sign one time with CLA Assistant, from a link on your first pull request.
 - To share a run for a new region, see
   [CONTRIBUTING.md in TAREEK-examples](https://github.com/jalal1/TAREEK-Examples/blob/main/CONTRIBUTING.md).
 - To report a security problem, see [SECURITY.md](SECURITY.md). Do not open a
@@ -512,8 +512,8 @@ the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version (`GPL-3.0-or-later`).
 
 Contributions come in under the [Contributor License Agreement](CLA.md).
-The signed agreements and relicensing permissions are in
-[licensing/](licensing/).
+CLA Assistant keeps the signatures. E-mail signatures and relicensing
+permissions are recorded in [licensing/](licensing/).
 
 Some files in this repository come from other projects and keep their own
 licenses. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

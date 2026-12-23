@@ -23,34 +23,28 @@ You sign the CLA one time. It then applies to all your contributions.
 
 ## How to sign the CLA
 
-You sign with one comment on your first pull request.
+We use [CLA Assistant](https://cla-assistant.io/) to sign and record the CLA.
 
 1. Open your pull request as usual.
-2. Post this comment on the pull request from your own GitHub account.
-   Replace `<your full name>` with your legal name.
+2. CLA Assistant posts a comment on it with a link. Open the link, sign in
+   with GitHub, enter your full name, and click **I agree**.
+3. The `license/cla` check on your pull request turns green.
 
-   ```text
-   I have read the TAREEK CLA, version 1.0
-   (https://github.com/jalal1/TAREEK/blob/main/CLA.md), and I agree
-   to its terms for all my present and future contributions.
-   Full name: <your full name>
-   ```
+Only the maintainer sees your full name. It is not posted on the pull
+request or in this repository.
 
-3. Do not edit or delete the comment after you post it.
-
-That is all. The maintainer records your signature in `licensing/consents/`.
-For your next pull requests, you do not sign again.
+You sign one time. Your next pull requests pass the check automatically.
 
 Only the maintainer can merge a pull request. The maintainer does not merge a
-pull request from a person who did not sign.
+pull request whose CLA check does not pass.
 
-If you cannot sign in public, contact the maintainer through
-[jalal1.github.io](https://jalal1.github.io/) before you start.
+If you cannot use CLA Assistant, contact the maintainer through
+[jalal1.github.io](https://jalal1.github.io/) to sign by e-mail.
 
 ## Pull requests
 
 - Keep each pull request on one topic.
-- Fill in the pull request template. Tick the CLA box.
+- Fill in the pull request template.
 - Run the fast tests (`pytest`) before you open the pull request. If you
   change the pipeline, also run the related tests or a small experiment. See
   the test tiers in [pyproject.toml](pyproject.toml).
