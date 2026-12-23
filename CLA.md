@@ -129,13 +129,7 @@ all right, title, and interest in and to Your Contributions.
 
 ## Signature
 
-To sign, post the comment below on your pull request from your own GitHub
-account, as described in [CONTRIBUTING.md](CONTRIBUTING.md). Your GitHub
-account and the date of the comment identify you and the date of signature.
-
-```text
-I have read the TAREEK CLA, version 1.0
-(https://github.com/jalal1/TAREEK/blob/main/CLA.md), and I agree
-to its terms for all my present and future contributions.
-Full name: <your full name>
-```
+You sign this Agreement with [CLA Assistant](https://cla-assistant.io/), as
+described in [CONTRIBUTING.md](CONTRIBUTING.md). Your GitHub account and the
+date of signature identify you. The full name that you enter is kept
+private by the maintainer.
